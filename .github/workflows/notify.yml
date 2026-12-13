@@ -1,23 +1,30 @@
-name: Tjedni pregled (push)
+name: Obavijesti (push)
 
 on:
   workflow_dispatch:
     inputs:
+      slot:
+        description: 'Jutarnja (nova, vikend, pregled) ili večernja (podsjetnik) obavijest'
+        type: choice
+        options: ['morning', 'evening']
+        default: 'morning'
       force:
-        description: 'Pošalji odmah (zanemari ponedjeljak 08:00)'
+        description: 'Pošalji odmah (zanemari vremenski prozor; i dalje najviše jednom dnevno)'
         type: choice
         options: ['false', 'true']
         default: 'false'
-  # Two runs cover CET and CEST; the job only sends Monday 08–11 Europe/Zagreb, at most once a week per subscriber.
+  # Two runs per slot cover CET and CEST; the job sends only inside the Zagreb window (08–11 h, 18–21 h),
+  # at most once a day per subscriber and slot. The morning runs come after the daily scrape (05:40 UTC).
   schedule:
-    - cron: '20 6,7 * * 1'
+    - cron: '0 6,7 * * *'
+    - cron: '0 16,17 * * *'
 
 concurrency:
-  group: digest
+  group: notify
   cancel-in-progress: false
 
 jobs:
-  digest:
+  notify:
     if: vars.LIVE == 'true' # set once API_BASE/ADMIN_TOKEN secrets exist
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -28,8 +35,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm run digest
+      - run: npm run notify
         env:
+          SLOT: ${{ inputs.slot || (github.event.schedule == '0 16,17 * * *' && 'evening' || 'morning') }}
           FORCE: ${{ inputs.force }}
           API_BASE: ${{ secrets.API_BASE }}
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}

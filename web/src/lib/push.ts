@@ -1,6 +1,6 @@
 // Web Push subscription management. Permission is only requested after the user taps "Uključi".
 import type { NotifyPrefs } from '../../../shared/types';
-import { getSettings, update } from './store';
+import { getSettings, subscribe, update, type Settings } from './store';
 
 export type PushSupport = 'supported' | 'ios-needs-install' | 'unsupported';
 
@@ -37,8 +37,12 @@ async function rememberForSw(prefs: NotifyPrefs) {
   await c.put('/__prefs', new Response(JSON.stringify({ prefs })));
 }
 
-async function send(sub: PushSubscription, prefs: NotifyPrefs) {
-  const body = { frequency: prefs.frequency, categories: prefs.categories };
+type Choice = Pick<NotifyPrefs, 'kinds' | 'categories'>;
+
+async function send(sub: PushSubscription, prefs: Choice) {
+  // Saved events leave the browser only for the reminder, and only while it is on.
+  const favorites = prefs.kinds.includes('reminder') ? getSettings().favorites : [];
+  const body: NotifyPrefs = { kinds: prefs.kinds, categories: prefs.categories, favorites };
   const r = await fetch('/api/subscriptions', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -48,7 +52,7 @@ async function send(sub: PushSubscription, prefs: NotifyPrefs) {
   await rememberForSw(body);
 }
 
-export async function enablePush(prefs: NotifyPrefs): Promise<void> {
+export async function enablePush(prefs: Choice): Promise<void> {
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Obavijesti su blokirane u postavkama preglednika.' : 'Dopuštenje nije dano.');
   const meta = await (await fetch('/api/meta')).json();
@@ -79,4 +83,22 @@ export async function disablePush(): Promise<void> {
     await sub.unsubscribe().catch(() => {});
   }
   update((s) => ({ notify: { ...s.notify, enabled: false } }));
+}
+
+/** Keep the server's copy of saved events current while the reminder is on. */
+let lastFavs: Settings['favorites'] = getSettings().favorites;
+let favTimer: ReturnType<typeof setTimeout> | undefined;
+subscribe((s) => {
+  if (s.favorites === lastFavs) return;
+  lastFavs = s.favorites;
+  if (!s.notify.enabled || !s.notify.kinds.includes('reminder')) return;
+  clearTimeout(favTimer);
+  favTimer = setTimeout(() => void syncPush().catch(() => {}), 1500);
+});
+
+// Subscriptions made before notifications were chosen by kind: send the current choice once.
+if (getSettings().notify.enabled && localStorage.getItem('dzm:prefs-v') !== '2') {
+  syncPush()
+    .then(() => localStorage.setItem('dzm:prefs-v', '2'))
+    .catch(() => {});
 }

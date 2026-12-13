@@ -51,7 +51,7 @@ export function AboutPage() {
         <h3>Privatnost</h3>
         <ul>
           <li>Nema korisničkih računa, kolačića za praćenje ni analitike.</li>
-          <li>Spremljena događanja spremaju se samo u vašem pregledniku.</li>
+          <li>Spremljena događanja spremaju se u vašem pregledniku. Ako uključite podsjetnik, poslužitelj uz anonimnu pretplatu dobiva i oznake spremljenih događanja, da bi znao na što vas podsjetiti.</li>
           <li>
             Ako uključite obavijesti, poslužitelj sprema samo anonimnu adresu za obavijesti koju izdaje vaš preglednik i odabrane postavke.
           </li>

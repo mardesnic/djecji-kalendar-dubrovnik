@@ -19,7 +19,7 @@ Javni, besplatni kalendar dječjih događanja u Dubrovniku. Aplikacija svaki dan
             ┌──────────────── GitHub Actions (besplatno) ──┴─────────┐
             │ scrape.yml (svaki dan): adapteri → klasifikacija →     │
             │   spajanje → POST /api/admin/apply                     │
-            │ digest.yml (ponedjeljkom): tjedni pregled → web-push   │
+            │ notify.yml (ujutro i navečer): obavijesti → web-push   │
             └────────────────────────────────────────────────────────┘
 ```
 
@@ -117,8 +117,8 @@ cp .env.example .env          # upišite lokalne vrijednosti
 set -a; . ./.env; set +a
 npm run scrape                # stvarno prikupljanje u lokalnu bazu
 npm run scrape -- --dry       # samo ispis klasifikacije, bez baze
-npm run digest -- --preview   # kako bi izgledao tjedni pregled
-npm test                      # klasifikacija, spajanje, tjedni pregled; testovi adaptera samo ako postoji pipeline/fixtures
+npm run notify -- --slot=morning --preview   # koje bi jutarnje obavijesti otišle (evening = podsjetnik)
+npm test                      # klasifikacija, spajanje, obavijesti; testovi adaptera samo ako postoji pipeline/fixtures
 ```
 
 Za frontend s hot reloadom: `npm run dev:web` (http://localhost:5173, `/api` se proslijeđuje na 8787). Token za lokalni upis podataka je u `worker/.dev.vars`.
@@ -129,7 +129,7 @@ Za frontend s hot reloadom: `npm run dev:web` (http://localhost:5173, `/api` se 
 2. **VAPID ključevi**: `npm run vapid`. Javni ključ ide u `wrangler.toml` (`VAPID_PUBLIC_KEY`), a privatni samo u GitHub secrets.
 3. **Tajna Workera**: `npx wrangler secret put ADMIN_TOKEN --config worker/wrangler.toml` (dugačak nasumični niz; isti ide u GitHub secrets).
 4. **Prvi deploy**: `npm run db:migrate:remote && npm run deploy`. Zatim javna stranica na Cloudflare Pages: `cd pages && ../node_modules/.bin/wrangler pages project create dubrovnik-za-male --production-branch main && ../node_modules/.bin/wrangler pages deploy --branch main` (pokrenuti iz `pages/`, ne iz korijena: u korijenu wrangler pokreće automatsko podešavanje koje mijenja `package.json`). Pages poslužuje frontend i `/api/*` prosljeđuje Workeru preko service bindinga, pa Worker nema javnu adresu (`workers_dev = false`).
-5. **GitHub secrets**: `API_BASE`, `SITE_URL` (oboje adresa Pages stranice), `ADMIN_TOKEN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (https URL stranice ili `mailto:`), `CLOUDFLARE_API_TOKEN` (predložak „Edit Cloudflare Workers” + dozvole D1: Edit i Cloudflare Pages: Edit) i `CLOUDFLARE_ACCOUNT_ID` (za automatski deploy). Na kraju postavite variable `LIVE=true` (pokreće dnevno prikupljanje i tjedni pregled) i, kad postoji `CLOUDFLARE_API_TOKEN`, `DEPLOY=true` (automatski deploy nakon pusha na main; dotad CI samo testira, a deploy se radi ručno).
+5. **GitHub secrets**: `API_BASE`, `SITE_URL` (oboje adresa Pages stranice), `ADMIN_TOKEN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (https URL stranice ili `mailto:`), `CLOUDFLARE_API_TOKEN` (predložak „Edit Cloudflare Workers” + dozvole D1: Edit i Cloudflare Pages: Edit) i `CLOUDFLARE_ACCOUNT_ID` (za automatski deploy). Na kraju postavite variable `LIVE=true` (pokreće dnevno prikupljanje i obavijesti) i, kad postoji `CLOUDFLARE_API_TOKEN`, `DEPLOY=true` (automatski deploy nakon pusha na main; dotad CI samo testira, a deploy se radi ručno).
 6. Pokrenite prvo prikupljanje: GitHub → Actions → „Dnevno prikupljanje” → *Run workflow*.
 
 ## Održavanje
@@ -144,8 +144,13 @@ Za frontend s hot reloadom: `npm run dev:web` (http://localhost:5173, `/api` se 
 
 - **Android, Windows, macOS, Linux** (Chrome, Edge, Firefox, Safari 16+): obavijesti rade izravno iz preglednika.
 - **iPhone/iPad** (iOS/iPadOS 16.4+): obavijesti rade samo ako je aplikacija dodana na početni zaslon (Safari → Dijeli → Dodaj na početni zaslon). Aplikacija to objašnjava korak po korak.
-- **Dopuštenje** se traži tek kad korisnik dodirne „Uključi tjedne obavijesti”, nikad automatski.
-- **Učestalost**: tjedni pregled stiže najviše jednom tjedno (ili svaka 2 tjedna). Šalje se samo ako je od prošlog pregleda pronađeno nešto novo; inače se taj tjedan ništa ne šalje.
+- **Dopuštenje** se traži tek kad korisnik dodirne „Uključi obavijesti”, nikad automatski.
+- **Vrste obavijesti** (korisnik bira, `pipeline/src/notify.ts`):
+  - *Nova događanja*: ujutro, kad je od zadnje obavijesti pronađeno nešto novo u odabranim vrstama.
+  - *Plan za vikend*: petkom ujutro, ako za subotu i nedjelju ima događanja.
+  - *Pregled idućih 14 dana*: ponedjeljkom ujutro, samo ako je nešto novo.
+  - *Podsjetnik za spremljeno*: večer prije spremljenog događanja.
+- **Najviše jedna obavijest ujutro (08–11 h) i jedna navečer (18–21 h)** po pretplati. Petkom ima prednost plan za vikend, ponedjeljkom pregled, a ostalim danima nova događanja. Ako nema ničeg za javiti, ništa se ne šalje.
 - **Nevažeće pretplate** (404/410) brišu se automatski, kao i pretplate s 5 uzastopnih grešaka.
 
 ### Ručni test pusha nakon deploya
@@ -153,13 +158,13 @@ Za frontend s hot reloadom: `npm run dev:web` (http://localhost:5173, `/api` se 
 Isporuka push obavijesti u stvarni preglednik nije mogla biti testirana lokalno. Lokalno su provjereni spremanje pretplate, sastavljanje poruke, poziv prema FCM-u i brisanje nevažeće pretplate. Nakon deploya:
 
 1. Na Androidu (Chrome) otvorite stranicu, idite na Obavijesti i uključite ih.
-2. U GitHubu otvorite Actions → „Tjedni pregled” → *Run workflow* s `force = true`. Obavijest treba stići za nekoliko sekundi, a dodir na nju otvara aplikaciju.
+2. U GitHubu otvorite Actions → „Obavijesti (push)” → *Run workflow* sa `slot` i `force = true`. Obavijest treba stići za nekoliko sekundi, a dodir na nju otvara aplikaciju.
 3. Ponovite na iPhoneu, ali tek nakon „Dodaj na početni zaslon”.
 
 ## Privatnost
 
-- Spremljena događanja čuvaju se samo u pregledniku (`localStorage`).
-- Poslužitelj za push pretplatu sprema samo anonimni endpoint i postavke.
+- Spremljena događanja čuvaju se u pregledniku (`localStorage`).
+- Poslužitelj za push pretplatu sprema samo anonimni endpoint i postavke. Oznake spremljenih događanja šalju se samo dok je uključen podsjetnik.
 - Nema kolačića za praćenje ni analitike.
 
 ## Licenca

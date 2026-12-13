@@ -6,8 +6,8 @@ export interface Sub {
   endpoint: string;
   keys: { p256dh: string; auth: string };
   prefs: NotifyPrefs;
-  lastDigestWeek: string | null;
-  lastDigestHash: string | null;
+  lastMorningDate: string | null;
+  lastReminderDate: string | null;
   lastSentAt: string | null;
   createdAt: string;
   failCount: number;

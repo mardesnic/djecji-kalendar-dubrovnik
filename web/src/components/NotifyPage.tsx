@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { CATEGORIES } from '../../../shared/taxonomy';
+import type { NotifyKind } from '../../../shared/types';
 import { disablePush, enablePush, isIos, pushSupport, syncPush } from '../lib/push';
 import { toggleIn, update, useSettings } from '../lib/store';
 import { alertToast } from './EventDetail';
@@ -60,6 +61,13 @@ export function InstallHelp() {
   return null;
 }
 
+const KINDS: { id: NotifyKind; label: string; hint: string }[] = [
+  { id: 'new', label: 'Nova događanja', hint: 'Ujutro oko 8 sati, kad pronađemo nešto novo.' },
+  { id: 'weekend', label: 'Plan za vikend', hint: 'Petkom ujutro: što ima u subotu i nedjelju.' },
+  { id: 'weekly', label: 'Pregled idućih 14 dana', hint: 'Ponedjeljkom ujutro, s događanjima za koja se treba prijaviti.' },
+  { id: 'reminder', label: 'Podsjetnik za spremljeno', hint: 'Večer prije, oko 18 sati, za događanja spremljena srcem. Za to šaljemo i oznake spremljenih događanja.' },
+];
+
 export function NotifyPage() {
   const s = useSettings();
   const n = s.notify;
@@ -84,7 +92,7 @@ export function NotifyPage() {
     setBusy(true);
     setErr(null);
     try {
-      await enablePush({ frequency: n.frequency, categories: n.categories });
+      await enablePush({ kinds: n.kinds, categories: n.categories });
       alertToast('Obavijesti su uključene');
     } catch (e) {
       setErr((e as Error).message);
@@ -105,18 +113,8 @@ export function NotifyPage() {
         <Bell /> Obavijesti
       </h1>
       <div class="panel intro">
-        <p>
-          <strong>Jednom tjedno, ponedjeljkom oko 8 sati</strong>, možemo vam poslati kratak pregled:
-        </p>
-        <ul>
-          <li>koliko je novih događanja pronađeno,</li>
-          <li>izdvojene radionice u idućih 14 dana,</li>
-          <li>događanja za koja se treba unaprijed prijaviti.</li>
-        </ul>
-        <p class="muted">
-          Bez spama: nema obavijesti za svako događanje, a u tjednu bez novih događanja ne šaljemo ništa. Ne tražimo ime, e-mail ni broj
-          telefona. Obavijesti možete isključiti jednim dodirom.
-        </p>
+        <p>Odaberite što vam želimo javiti. Ako nema ničeg novog, ne šaljemo ništa.</p>
+        <p class="muted">Ne tražimo ime, e-mail ni broj telefona. Obavijesti možete isključiti jednim dodirom.</p>
       </div>
 
       {support === 'ios-needs-install' && <InstallHelp />}
@@ -140,7 +138,7 @@ export function NotifyPage() {
             </div>
           ) : (
             <button class="btn btn-primary wide" disabled={busy || perm === 'denied'} onClick={enable}>
-              <Bell size={18} /> {busy ? 'Uključujem…' : 'Uključi tjedne obavijesti'}
+              <Bell size={18} /> {busy ? 'Uključujem…' : 'Uključi obavijesti'}
             </button>
           )}
           {err && <p class="error">{err}</p>}
@@ -148,7 +146,30 @@ export function NotifyPage() {
       )}
 
       <div class="panel">
-        <h3>Što me zanima</h3>
+        <h3>Što mi javiti</h3>
+        <ul class="opts">
+          {KINDS.map((k) => {
+            const checked = n.kinds.includes(k.id);
+            return (
+              <li>
+                <label class="opt">
+                  <span class="grow">
+                    <strong class="block">{k.label}</strong>
+                    <span class="muted small">{k.hint}</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    class="switch"
+                    checked={checked}
+                    onChange={() => setPrefs({ kinds: KINDS.map((x) => x.id).filter((id) => (id === k.id ? !checked : n.kinds.includes(id))) })}
+                  />
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+        <p class="muted small">Najviše jedna obavijest ujutro i jedna navečer.</p>
+
         <h4 class="h-small">Vrste događanja</h4>
         <div class="chips wrap">
           {CATEGORIES.map((c) => (
@@ -157,17 +178,7 @@ export function NotifyPage() {
             </button>
           ))}
         </div>
-        <p class="muted small">Ništa odabrano = sve vrste.</p>
-
-        <h4 class="h-small">Učestalost</h4>
-        <div class="chips wrap">
-          <button class={`chip ${n.frequency === 'weekly' ? 'on' : ''}`} onClick={() => setPrefs({ frequency: 'weekly' })}>
-            Svaki tjedan
-          </button>
-          <button class={`chip ${n.frequency === 'biweekly' ? 'on' : ''}`} onClick={() => setPrefs({ frequency: 'biweekly' })}>
-            Svaka 2 tjedna
-          </button>
-        </div>
+        <p class="muted small">Ništa odabrano = sve vrste. Ne vrijedi za podsjetnik: on stiže za sve što ste spremili.</p>
       </div>
     </main>
   );

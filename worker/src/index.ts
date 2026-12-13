@@ -1,6 +1,6 @@
 // Dubrovnik za male API worker. Deliberately thin (free plan = 10 ms CPU per request):
 // heavy lifting (scraping, merging, push encryption) runs in GitHub Actions.
-import type { StoredEvent, NotifyPrefs, SourceStatus } from '../../shared/types';
+import { kindsOrLegacy, type StoredEvent, type NotifyPrefs, type SourceStatus } from '../../shared/types';
 import { addDays, todayZagreb } from '../../shared/dates';
 import { rowToEvent, toPublic, upsertEvent, type Row } from './db';
 
@@ -54,10 +54,13 @@ async function readJson<T>(req: Request, maxBytes = 64_000): Promise<T> {
 }
 
 function sanitizePrefs(p: Partial<NotifyPrefs> | undefined): NotifyPrefs {
-  const arr = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 20) : []);
+  const arr = (v: unknown, max: number) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, max) : []);
+  const kinds = kindsOrLegacy(p);
   return {
-    frequency: p?.frequency === 'biweekly' ? 'biweekly' : 'weekly',
-    categories: arr(p?.categories) as NotifyPrefs['categories'],
+    kinds,
+    categories: arr(p?.categories, 20) as NotifyPrefs['categories'],
+    // Saved event ids are kept only for the reminder, and only while it is on.
+    favorites: kinds.includes('reminder') ? arr(p?.favorites, 300).filter((x) => /^[\w-]{1,80}$/.test(x)) : [],
   };
 }
 
@@ -241,24 +244,28 @@ async function adminSubscriptions(url: URL, env: Env) {
     subscriptions: results.map((r) => ({
       id: r.id, endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth },
       prefs: r.prefs as string, // parsed by the pipeline
-      lastDigestWeek: r.last_digest_week ?? null, lastDigestHash: r.last_digest_hash ?? null, lastSentAt: r.last_sent_at ?? null, createdAt: r.created_at, failCount: r.fail_count,
+      lastMorningDate: r.last_morning_date ?? null, lastReminderDate: r.last_reminder_date ?? null, lastSentAt: r.last_sent_at ?? null, createdAt: r.created_at, failCount: r.fail_count,
     })),
   };
 }
 
 async function adminPushReport(req: Request, env: Env) {
   const body = await readJson<{
-    sent: { id: string; week?: string; hash?: string }[];
+    slot: 'morning' | 'evening';
+    date: string;
+    sent: string[];
     gone: string[];
     failed: string[];
   }>(req, 2_000_000);
   const now = new Date().toISOString();
   const s: D1PreparedStatement[] = [];
-  for (const x of body.sent) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(body.date ?? '')) return err(400, 'Neispravan datum');
+  for (const id of body.sent) {
     s.push(
-      env.DB.prepare(
-        `UPDATE subscriptions SET last_sent_at = ?, fail_count = 0, last_digest_week = COALESCE(?, last_digest_week), last_digest_hash = COALESCE(?, last_digest_hash) WHERE id = ?`,
-      ).bind(now, x.week ?? null, x.hash ?? null, x.id),
+      body.slot === 'evening'
+        ? env.DB.prepare(`UPDATE subscriptions SET last_reminder_date = ?, fail_count = 0 WHERE id = ?`).bind(body.date, id)
+        // last_sent_at marks what "new" means for the next morning message
+        : env.DB.prepare(`UPDATE subscriptions SET last_morning_date = ?, last_sent_at = ?, fail_count = 0 WHERE id = ?`).bind(body.date, now, id),
     );
   }
   for (const id of body.gone) s.push(env.DB.prepare(`DELETE FROM subscriptions WHERE id = ?`).bind(id));
@@ -279,7 +286,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
   if (p === '/api/subscriptions' && m === 'POST') return upsertSubscription(req, env);
   if (p === '/api/subscriptions' && m === 'DELETE') return deleteSubscription(req, env);
 
-  // Token-protected API used only by the GitHub Actions jobs (scrape, digest); there is no admin UI.
+  // Token-protected API used only by the GitHub Actions jobs (scrape, notify); there is no admin UI.
   if (p.startsWith('/api/admin/')) {
     if (!isAdmin(req, env)) return err(401, 'Neovlašteno');
     const sub = p.slice('/api/admin/'.length);

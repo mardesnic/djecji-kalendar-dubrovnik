@@ -53,30 +53,57 @@ describe('titles', () => {
   });
 });
 
-import { buildDigest } from '../src/digest';
-describe('digest', () => {
-  const ev = (id: string, firstSeenAt: string, startDate = '2026-12-16') => ({
-    id, title: `Radionica ${id}`, description: null, startDate, startTime: '17:00', endDate: null, endTime: null, location: null,
+import { buildMorning, buildReminder } from '../src/notify';
+import { kindsOrLegacy } from '../../shared/types';
+describe('notifications', () => {
+  it('old weekly/biweekly subscriptions keep only the Monday overview', () => {
+    expect(kindsOrLegacy({ frequency: 'biweekly', categories: [] } as never)).toEqual(['weekly']);
+    expect(kindsOrLegacy({ kinds: ['reminder', 'x', 'new'] } as never)).toEqual(['new', 'reminder']);
+    expect(kindsOrLegacy({ kinds: [] } as never)).toEqual([]);
+    expect(kindsOrLegacy(undefined)).toEqual(['new', 'weekend', 'reminder']);
+  });
+  const ev = (id: string, firstSeenAt: string, startDate = '2026-12-16', extra: Record<string, unknown> = {}) => ({
+    id, title: `Radionica ${id}`, description: null, startDate, startTime: '17:00', endDate: null, endTime: null, location: 'Knjižnica',
     organizer: null, priceText: null, isFree: null, ageMin: null, ageMax: null, ageText: null, ageGroups: ['nepoznato' as const],
     categories: ['kreativno' as const], registrationRequired: true, limitedSpots: null, registrationText: null, registrationFull: false,
-    status: 'scheduled' as const, unconfirmed: [], sources: [], firstSeenAt, updatedAt: firstSeenAt, lastCheckedAt: firstSeenAt,
+    status: 'scheduled' as const, unconfirmed: [], sources: [], firstSeenAt, updatedAt: firstSeenAt, lastCheckedAt: firstSeenAt, ...extra,
   });
-  const prefs = { frequency: 'weekly' as const, categories: [] };
-  it('counts only events found after subscribing / last digest', () => {
-    const d = buildDigest([ev('a', '2026-12-10T05:00:00Z'), ev('b', '2026-12-13T05:00:00Z')], { prefs, lastDigestHash: null, lastSentAt: null, createdAt: '2026-12-12T10:00:00Z' }, '2026-12-14');
-    expect(d!.payload.title).toContain('1 novo');
+  const all = { kinds: ['new', 'weekend', 'weekly', 'reminder'] as ('new' | 'weekend' | 'weekly' | 'reminder')[], categories: [], favorites: [] as string[] };
+  const sub = (prefs = all, lastSentAt: string | null = null) => ({ prefs, lastSentAt, createdAt: '2026-12-01T00:00:00Z' });
+  // 2026-12-15 is a Tuesday, 2026-12-18 a Friday, 2026-12-14 a Monday.
+  it('new events: only those found since the last morning message', () => {
+    const m = buildMorning([ev('a', '2026-12-10T05:00:00Z'), ev('b', '2026-12-15T05:00:00Z')], sub(all, '2026-12-14T07:00:00Z'), '2026-12-15');
+    expect(m!.title).toBe('Novo: Radionica b');
+    expect(buildMorning([ev('a', '2026-12-10T05:00:00Z')], sub(all, '2026-12-14T07:00:00Z'), '2026-12-15')).toBeNull();
   });
-  it('does not repeat an unchanged digest', () => {
-    const events = [ev('a', '2026-12-10T05:00:00Z')];
-    const d1 = buildDigest(events, { prefs, lastDigestHash: null, lastSentAt: null, createdAt: '2026-12-01T00:00:00Z' }, '2026-12-14')!;
-    expect(buildDigest(events, { prefs, lastDigestHash: d1.hash, lastSentAt: '2026-12-14T07:00:00Z', createdAt: '2026-12-01T00:00:00Z' }, '2026-12-14')).toBeNull();
+  it('new events respect the chosen categories and the kind switch', () => {
+    const e = [ev('b', '2026-12-15T05:00:00Z')];
+    expect(buildMorning(e, sub({ ...all, categories: ['sport'] as never }, '2026-12-14T07:00:00Z'), '2026-12-15')).toBeNull();
+    expect(buildMorning(e, sub({ ...all, kinds: ['weekend'] }, '2026-12-14T07:00:00Z'), '2026-12-15')).toBeNull();
   });
-  it('sends nothing when nothing is new since the last digest', () => {
-    expect(buildDigest([ev('a', '2026-11-01T00:00:00Z')], { prefs, lastDigestHash: null, lastSentAt: '2026-12-07T07:00:00Z', createdAt: '2026-11-01T00:00:00Z' }, '2026-12-14')).toBeNull();
+  it('Friday: weekend plan, with the count of new events', () => {
+    const m = buildMorning([ev('a', '2026-12-01T05:00:00Z', '2026-12-19'), ev('b', '2026-12-18T05:00:00Z', '2026-12-22')], sub(all, '2026-12-17T07:00:00Z'), '2026-12-18');
+    expect(m!.title).toBe('Ovaj vikend: 1 događanje za djecu');
+    expect(m!.body).toContain('Radionica a');
+    expect(m!.body).toContain('1 novo događanje');
   });
-  it('a biweekly subscriber still hears about events found in the week without a digest', () => {
-    const d = buildDigest([ev('a', '2026-12-03T05:00:00Z')], { prefs: { ...prefs, frequency: 'biweekly' }, lastDigestHash: null, lastSentAt: '2026-11-30T07:00:00Z', createdAt: '2026-11-01T00:00:00Z' }, '2026-12-14');
-    expect(d!.payload.title).toContain('1 novo');
+  it('Friday without weekend events falls back to new events', () => {
+    const m = buildMorning([ev('b', '2026-12-18T05:00:00Z', '2026-12-22')], sub(all, '2026-12-17T07:00:00Z'), '2026-12-18');
+    expect(m!.title).toBe('Novo: Radionica b');
+  });
+  it('Monday overview only when something is new', () => {
+    const e = [ev('a', '2026-12-01T05:00:00Z'), ev('b', '2026-12-14T05:00:00Z', '2026-12-20')];
+    expect(buildMorning(e, sub(all, '2026-12-13T07:00:00Z'), '2026-12-14')!.title).toContain('pregled');
+    expect(buildMorning(e, sub(all, '2026-12-14T06:00:00Z'), '2026-12-14')).toBeNull();
+  });
+  it('evening reminder for saved events starting tomorrow', () => {
+    const e = [ev('a', '2026-12-01T05:00:00Z', '2026-12-16'), ev('b', '2026-12-01T05:00:00Z', '2026-12-17')];
+    const r = buildReminder(e, sub({ ...all, favorites: ['a', 'b'] }), '2026-12-15');
+    expect(r!.title).toBe('Sutra: Radionica a');
+    expect(r!.body).toBe('u 17:00 · Knjižnica');
+    expect(buildReminder(e, sub({ ...all, favorites: ['b'] }), '2026-12-15')).toBeNull();
+    expect(buildReminder(e, sub({ ...all, kinds: ['new'], favorites: ['a'] }), '2026-12-15')).toBeNull();
+    expect(buildReminder([ev('a', '2026-12-01T05:00:00Z', '2026-12-16', { status: 'cancelled' })], sub({ ...all, favorites: ['a'] }), '2026-12-15')).toBeNull();
   });
 });
 

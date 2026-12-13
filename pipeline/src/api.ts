@@ -14,10 +14,10 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   return JSON.parse(txt) as T;
 }
 
+import { kindsOrLegacy } from '../../shared/types';
 import type { Sub } from './push';
 import type { State } from './merge';
 
-const DEFAULT_PREFS = { frequency: 'weekly', categories: [] };
 
 export async function fetchState(): Promise<State> {
   const s = await api<{ events: State['events']; items: (Omit<State['items'][number], 'data'> & { data: string })[] }>('state');
@@ -32,7 +32,12 @@ export async function fetchSubscriptions(): Promise<Sub[]> {
     const page = await api<{ next: string | null; subscriptions: (Omit<Sub, 'prefs'> & { prefs: string })[] }>(
       `subscriptions?limit=500&after=${encodeURIComponent(after)}`,
     );
-    out.push(...page.subscriptions.map((s) => ({ ...s, prefs: { ...DEFAULT_PREFS, ...JSON.parse(s.prefs) } })));
+    out.push(
+      ...page.subscriptions.map((s) => {
+        const p = JSON.parse(s.prefs);
+        return { ...s, prefs: { categories: p.categories ?? [], favorites: p.favorites ?? [], kinds: kindsOrLegacy(p) } };
+      }),
+    );
     if (!page.next) break;
     after = page.next;
   }

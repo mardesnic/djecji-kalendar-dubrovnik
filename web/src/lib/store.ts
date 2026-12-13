@@ -1,18 +1,18 @@
 // Tiny persistent store (localStorage). Everything personal stays in the browser.
 import { useEffect, useState } from 'preact/hooks';
-import type { CategoryId, NotifyPrefs } from '../../../shared/types';
+import { DEFAULT_NOTIFY_KINDS, kindsOrLegacy, type CategoryId, type NotifyPrefs } from '../../../shared/types';
 
 export interface Settings {
   favorites: string[];
   view: 'list' | 'calendar';
-  notify: NotifyPrefs & { enabled: boolean };
+  notify: Omit<NotifyPrefs, 'favorites'> & { enabled: boolean };
   seenIntro: boolean;
 }
 
 const DEFAULTS: Settings = {
   favorites: [],
   view: 'list',
-  notify: { enabled: false, frequency: 'weekly', categories: [] },
+  notify: { enabled: false, kinds: DEFAULT_NOTIFY_KINDS, categories: [] },
   seenIntro: false,
 };
 
@@ -26,8 +26,17 @@ function load(): Settings {
     if (raw) {
       const s = JSON.parse(raw);
       const { kidsAges: _a, includeUnknownAge: _b, ...rest } = s; // dropped settings from older versions
-      const { skipIfNothingNew: _c, favoriteChanges: _d, ageGroups: _e, ...notify } = s.notify ?? {};
-      return { ...DEFAULTS, ...rest, notify: { ...DEFAULTS.notify, ...notify } };
+      const { skipIfNothingNew: _c, favoriteChanges: _d, ageGroups: _e, frequency: _f, ...notify } = s.notify ?? {};
+      return {
+        ...DEFAULTS,
+        ...rest,
+        notify: {
+          ...DEFAULTS.notify,
+          ...notify,
+          // Someone already subscribed under the old weekly/biweekly choice keeps getting just the Monday overview.
+          kinds: s.notify?.enabled || Array.isArray(s.notify?.kinds) ? kindsOrLegacy(s.notify) : DEFAULTS.notify.kinds,
+        },
+      };
     }
   } catch {
     /* private mode etc. */
@@ -48,6 +57,11 @@ export function update(patch: Partial<Settings> | ((s: Settings) => Partial<Sett
     /* ignore */
   }
   listeners.forEach((l) => l(state));
+}
+
+export function subscribe(fn: (s: Settings) => void) {
+  listeners.add(fn);
+  return () => void listeners.delete(fn);
 }
 
 export function useSettings(): Settings {

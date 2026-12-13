@@ -65,17 +65,6 @@ export function isValidTime(s: string | null | undefined): s is string {
   return !!m && Number(m[1]) < 24 && Number(m[2]) < 60;
 }
 
-/** ISO week key, e.g. "2026-W51" (for weekly digest dedupe). */
-export function isoWeekKey(date: string): string {
-  const [y, m, d] = date.split('-').map(Number);
-  const t = new Date(Date.UTC(y, m - 1, d));
-  const day = (t.getUTCDay() + 6) % 7;
-  t.setUTCDate(t.getUTCDate() - day + 3);
-  const firstThursday = new Date(Date.UTC(t.getUTCFullYear(), 0, 4));
-  const week = 1 + Math.round(((t.getTime() - firstThursday.getTime()) / 86400000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
-  return `${t.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
-}
-
 export const MONTHS_HR = [
   'siječnja', 'veljače', 'ožujka', 'travnja', 'svibnja', 'lipnja',
   'srpnja', 'kolovoza', 'rujna', 'listopada', 'studenoga', 'prosinca',

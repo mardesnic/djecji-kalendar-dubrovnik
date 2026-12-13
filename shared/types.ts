@@ -108,7 +108,16 @@ export interface SourceStatus {
   consecutiveFailures: number;
 }
 
+/** new: morning, when new events appear · weekend: Friday morning · weekly: Monday morning · reminder: evening before a saved event */
+export type NotifyKind = 'new' | 'weekend' | 'weekly' | 'reminder';
+export const NOTIFY_KINDS: NotifyKind[] = ['new', 'weekend', 'weekly', 'reminder'];
+export const DEFAULT_NOTIFY_KINDS: NotifyKind[] = ['new', 'weekend', 'reminder'];
+/** Prefs saved before kinds existed ({ frequency, categories }) meant the Monday overview only. */
+export const kindsOrLegacy = (p: { kinds?: unknown } | null | undefined): NotifyKind[] =>
+  Array.isArray(p?.kinds) ? NOTIFY_KINDS.filter((k) => (p!.kinds as unknown[]).includes(k)) : p && 'frequency' in p ? ['weekly'] : DEFAULT_NOTIFY_KINDS;
+
 export interface NotifyPrefs {
-  frequency: 'weekly' | 'biweekly';
+  kinds: NotifyKind[];
   categories: CategoryId[]; // empty = all
+  favorites: string[]; // saved event ids; sent only when 'reminder' is on
 }

@@ -13,7 +13,7 @@
     "deploy": "npm run build && wrangler deploy --config worker/wrangler.toml",
     "scrape": "tsx pipeline/src/run.ts",
     "scrape:dry": "tsx pipeline/src/run.ts --dry",
-    "digest": "tsx pipeline/src/digest.ts",
+    "notify": "tsx pipeline/src/notify.ts",
     "vapid": "web-push generate-vapid-keys --json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p worker/tsconfig.json --noEmit",
     "test": "vitest run"
