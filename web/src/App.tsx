@@ -88,7 +88,8 @@ export function App() {
   return (
     <>
       <header class="topbar">
-        <a class="brand" href="/" onClick={() => setF({ ...EMPTY_FILTERS })}>
+        {/* Going home keeps the chosen filters; they are cleared in the filter sheet ("Poništi"). */}
+        <a class="brand" href="/" onClick={() => page === 'home' && scrollTo(0, 0)}>
           <Logo size={34} />
           <span>
             <strong>Dječji kalendar</strong>
