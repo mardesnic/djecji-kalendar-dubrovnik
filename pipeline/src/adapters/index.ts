@@ -7,6 +7,9 @@ import { radionice } from './radionice';
 import { ztk } from './ztk';
 import { kino } from './kino';
 import { kmd } from './kmd';
+import { konavle } from './konavle';
+import { zupa } from './zupa';
+import { dlji } from './dlji';
 
 /** Order matters only for logs; priority decides conflicts. */
-export const ADAPTERS: Adapter[] = [cdmo, ztk, dkd, advent, kino, kmd, tz, radionice];
+export const ADAPTERS: Adapter[] = [cdmo, ztk, dkd, advent, kino, kmd, dlji, tz, konavle, zupa, radionice];

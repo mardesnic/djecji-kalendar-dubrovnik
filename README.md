@@ -69,13 +69,23 @@ Od 1. 9. 2026. D1 na besplatnom paketu odbija upite iznad dnevnog limita. Ako se
 | Kazalište Marina Držića (kmd.hr) | raspored i stranica predstave | stara domena kazaliste-dubrovnik.hr više nije kazališna; izvedbe bez online prodaje (npr. jutarnje za škole) idu na pregled |
 | Dubrovački kinematografi (kinematografi.org) | „Filmovi za djecu” × dnevni program | 7 dana unaprijed |
 | TZ grada Dubrovnika (kalendar.dubrovnik.hr) | HTML kartice (svih 266, ne samo 100 iz JSON-LD-a) | većina je za odrasle i filtrira se |
+| Dubrovačke ljetne igre (dubrovnik-festival.hr) | HTML programa i stranica predstave | samo ljeti; godina se ne piše, pa se zaključuje iz dana u tjednu; od 40-ak izvedbi za djecu je tek pokoja |
+| TZ Konavala (visit.cavtat-konavle.com) | HTML kartice i stranica detalja | samo **Cavtat i Čilipi**; ostatak Konavala je predaleko |
+| TZ Župe dubrovačke (dubrovnik-riviera.hr) | RSS vijesti | nema kalendar: datum se čita iz rečenice („u nedjelju, 13. prosinca 2026., s početkom u 14:00”); objava se uzima samo ako navodi točno jedan dan |
 | radionice.com.hr | JSON-LD | agregator: služi kao potvrda; njegov „besplatno” i datumi ne smatraju se pouzdanima |
 
 Ocijenjeno i izostavljeno:
 - **visitdubrovnik.hr**: samo 3 velika županijska događanja, a API nema datume.
 - **Prirodoslovni muzej, Tinker Labs**: nemaju datirane objave na webu.
 - **futura.com.hr**: stranica ne radi, a događanja objavljuje ZTK.
-- **Dubrovačke ljetne igre**: sezonski izvor (obiteljsko kazalište, srpanj–kolovoz), kandidat za idući adapter.
+- **Mokošica, knjižnica u Župi**: već pokriveni (gradski kalendar, Dubrovačke knjižnice).
+- **experiencedubrovnik.com iCal/JSON API**: isti podaci kao kalendar TZ grada.
+- **Dubrovački muzeji, Lazareti, karneval, Festa sv. Vlaha**: njihova događanja objavljuje TZ grada.
+- **Dubrovački simfonijski orkestar**: datumi bez godine i samo u tekstu.
+- **Općine Župa i Konavle, dubrovnik.hr vijesti**: uglavnom izvještaji nakon događanja.
+- **Entrio**: zaštita od botova (Cloudflare izazov).
+- **Sportski klubovi, Linđo, izviđači**: objavljuju samo na Facebooku.
+- **Jednokratna godišnja događanja** (dječja utrka Du Motion u travnju, Festival znanosti, čilipski folklor ljeti): bez administracije se ne unose ručno.
 
 ### Autorska prava
 

@@ -7,6 +7,9 @@ import { parseAdvent } from '../src/adapters/advent';
 import { parseRadionice } from '../src/adapters/radionice';
 import { parseKidsFilms, parseDay } from '../src/adapters/kino';
 import { parseKmdSchedule, inferYear } from '../src/adapters/kmd';
+import { parseKonavle, parseKonavleDetail } from '../src/adapters/konavle';
+import { parseZupaFeed, mapZupa, eventDate, eventTime } from '../src/adapters/zupa';
+import { parseDljiList, parseDljiDetail, parseSlot } from '../src/adapters/dlji';
 
 // Fixtures are saved copies of the sources' pages: third-party content, so they are not in the
 // public repository. Without them these tests are skipped (see README, "Testovi adaptera").
@@ -95,5 +98,71 @@ suite('kmd', () => {
     const o = rows.find((r) => r.title === 'Orašar')!;
     expect(o.url).toContain('/predstave/orasar');
     expect(o.time).toMatch(/^\d{2}:\d{2}$/);
+  });
+});
+
+suite('konavle', () => {
+  const cards = parseKonavle(fx('konavle.html'));
+  it('keeps only Cavtat and Čilipi, with venue and time', () => {
+    expect(cards.every((c) => /Cavtat|Čilipi/.test(c.location))).toBe(true);
+    const c = cards.find((x) => x.title.includes('Božićna priredba'))!;
+    expect(c.startDate).toBe('2026-12-13');
+    expect(c.startTime).toBe('11:30');
+    expect(c.location).toBe('Trg dr. Franje Tuđmana, Cavtat');
+    expect(cards.some((x) => x.location.includes('Gruda'))).toBe(false);
+  });
+  it('reads date ranges', () => {
+    const c = cards.find((x) => x.title.includes('poprsnice'))!;
+    expect([c.startDate, c.endDate]).toEqual(['2026-10-14', '2026-12-16']);
+  });
+  it('reads detail text', () => expect(parseKonavleDetail(fx('konavle_detail.html'))).toMatch(/Zumba kids/));
+});
+
+suite('zupa (RSS)', () => {
+  const items = parseZupaFeed(fx('zupa.xml'));
+  it('maps an announcement with one date and start time', () => {
+    const e = items.map(mapZupa).find((x) => x?.title.includes('Baka Mraz'))!;
+    expect(e.startDate).toBe('2026-12-09');
+    expect(e.startTime).toBe('17:00');
+  });
+  it('flags registration', () => {
+    const e = items.map(mapZupa).find((x) => x?.title.includes('svete Lucije'))!;
+    expect(e.startDate).toBe('2026-12-13');
+    expect(e.startTime).toBe('14:00');
+    expect(e.registrationText).not.toBeNull();
+  });
+  it('skips stories without an event date', () => {
+    expect(items.map(mapZupa).find((x) => x?.title.includes('Dausin'))).toBeUndefined();
+  });
+});
+
+suite('dlji', () => {
+  it('lists productions with the year inferred from the weekday', () => {
+    const l = parseDljiList(fx('dlji.html'), '2026-12-13');
+    expect(l.find((x) => x.title.includes('plesni san'))!.date).toBe('2026-07-25');
+  });
+  it('reads all performances and the description', () => {
+    const d = parseDljiDetail(fx('dlji_detail.html'), '2026-12-13');
+    expect(d.slots.map((s) => s.date).sort()).toEqual(['2026-07-25', '2026-07-26']);
+    expect(d.slots[0].location).toBe('Taraca tvrđave Revelin');
+    expect(d.description).toMatch(/^„Dubrovački plesni san/);
+  });
+});
+
+describe('prose dates', () => {
+  it('needs exactly one day', () => {
+    expect(eventDate('u nedjelju, 13. prosinca 2026. godine', '2026-12-08')).toBe('2026-12-13');
+    expect(eventDate('od 4. prosinca do 6. siječnja', '2026-12-01')).toBeNull();
+    expect(eventDate('u petak, 8. siječnja', '2026-12-20')).toBe('2027-01-08');
+    expect(eventDate('bez datuma', '2026-12-01')).toBeNull();
+  });
+  it('takes only an explicit start time', () => {
+    expect(eventTime('s početkom u 14:00 sati')).toBe('14:00');
+    expect(eventTime('s početkom u 17 sati')).toBe('17:00');
+    expect(eventTime('cijeli dan')).toBeNull();
+  });
+  it('drops a slot whose weekday fits no year', () => {
+    expect(parseSlot('25. srpnja / subota / 21:00h', '2026-12-13')).toEqual({ date: '2026-07-25', time: '21:00' });
+    expect(parseSlot('25. srpnja / ponedjeljak / 21:00h', '2026-12-13')).toBeNull();
   });
 });
