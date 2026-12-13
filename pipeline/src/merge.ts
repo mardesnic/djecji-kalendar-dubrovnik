@@ -267,9 +267,10 @@ export function merge(state: State, outcomes: AdapterOutcome[], now: string, tod
       touchedEvents.add(eventId);
     }
 
-    // Items inside the covered window that the source no longer lists.
+    // Items inside the covered window that the source no longer lists. An empty result is more
+    // likely a blocked or broken response than a source that cancelled everything, so it removes nothing.
     const cov = o.result.coverage;
-    if (cov) {
+    if (cov && o.result.events.length) {
       for (const it of items.values()) {
         if (it.sourceId !== o.adapter.id || seen.has(it.key) || it.missingSince) continue;
         const d = it.data.raw.startDate;
