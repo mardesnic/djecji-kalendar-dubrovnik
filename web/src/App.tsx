@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { applyFilters, EMPTY_FILTERS, groupByDay, useEvents, type Filters } from './lib/data';
 import { dayLabel, relativeTime } from './lib/format';
-import { update, useSettings } from './lib/store';
+import { getSettings, update, useSettings, type Settings } from './lib/store';
 import { navigate, usePath } from './lib/router';
 import { EventCard } from './components/EventCard';
 import { EventDetail } from './components/EventDetail';
@@ -47,7 +47,9 @@ export function App() {
   const path = usePath();
   const s = useSettings();
   const { data, error, loading } = useEvents();
-  const [filters, setF] = useState<Filters>(EMPTY_FILTERS);
+  const [filters, setF] = useState<Filters>(() => ({ ...EMPTY_FILTERS, categories: getSettings().filterCategories }));
+  // Remember the chosen categories (not the search text or calendar day) for the next visit.
+  useEffect(() => update({ filterCategories: filters.categories as Settings['filterCategories'] }), [filters.categories]);
   const [showFilters, setShowFilters] = useState(false);
   const events = data?.events ?? [];
 

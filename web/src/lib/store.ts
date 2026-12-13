@@ -6,6 +6,8 @@ import { DEFAULT_NOTIFY_KINDS, kindsOrLegacy, type CategoryId, type NotifyPrefs 
 export interface Settings {
   favorites: string[];
   view: 'list' | 'calendar';
+  /** category filter on the home page, kept across reloads */
+  filterCategories: CategoryId[];
   notify: Omit<NotifyPrefs, 'favorites'> & { enabled: boolean };
   seenIntro: boolean;
 }
@@ -13,6 +15,7 @@ export interface Settings {
 const DEFAULTS: Settings = {
   favorites: [],
   view: 'list',
+  filterCategories: [],
   notify: { enabled: false, kinds: DEFAULT_NOTIFY_KINDS, categories: [] },
   seenIntro: false,
 };
@@ -31,6 +34,7 @@ function load(): Settings {
       return {
         ...DEFAULTS,
         ...rest,
+        filterCategories: normalizeCategories(rest.filterCategories),
         notify: {
           ...DEFAULTS.notify,
           ...notify,
