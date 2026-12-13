@@ -48,11 +48,11 @@ Javni, besplatni kalendar dječjih događanja u Dubrovniku. Aplikacija svaki dan
 | GitHub Actions | neograničeno za javne repozitorije (privatni: 2.000 min/mj.) | oko 2 min dnevno |
 | Web push (FCM, Mozilla, Apple) | besplatno | — |
 
-**Predmemorija.** API odgovori se 60 s drže u memoriji Workera, a iza `*.pages.dev` radi i edge cache (provjereno: `cf-cache-status: HIT`). To štedi D1 čitanja, ali ne i zahtjeve: Worker se pokrene i kad je odgovor iz cachea. Statične datoteke (`/assets/*`) preglednik čuva godinu dana (`web/public/_headers`), a `web/public/_routes.json` osigurava da samo `/api/*` troši zahtjeve.
+**Predmemorija.** Popis događanja drži se 60 s u memoriji Workera i do 5 minuta u Cloudflareovom edge cacheu (provjereno: `cf-cache-status: HIT`), pa se novi podaci na stranici vide najkasnije 5 minuta nakon prikupljanja. To štedi D1 čitanja, ali ne i zahtjeve: Worker se pokrene i kad je odgovor iz cachea. Statične datoteke (`/assets/*`) preglednik čuva godinu dana (`web/public/_headers`), a `web/public/_routes.json` osigurava da samo `/api/*` troši zahtjeve.
 
 **Ako aplikacija jako naraste:** prikupljanje može nakon svakog pokretanja objaviti događanja kao statičnu datoteku na Pages. Tada otvaranje aplikacije ne troši nijedan Workers zahtjev. Dok je promet daleko ispod limita, to nije potrebno.
 
-**CPU limit nije provjeren lokalno.** `wrangler dev` ne provodi limit od 10 ms. Nakon prvog deploya provjerite `npx wrangler tail --config worker/wrangler.toml` tijekom prvog prikupljanja i tjednog pregleda. Rute za GitHub Actions (`/api/admin/*`) su zato namjerno lagane: samo nadolazeća događanja, JSON se prosljeđuje kao tekst, pretplate se dohvaćaju u stranicama po 500.
+**CPU limit nije provjeren lokalno.** `wrangler dev` ne provodi limit od 10 ms. Ako se pojave greške, pratite `npx wrangler tail --config worker/wrangler.toml` tijekom prikupljanja i slanja obavijesti. Rute za GitHub Actions (`/api/admin/*`) su zato namjerno lagane: samo nadolazeća događanja, JSON se prosljeđuje kao tekst, pretplate se dohvaćaju u stranicama po 500.
 
 Od 1. 9. 2026. D1 na besplatnom paketu odbija upite iznad dnevnog limita. Ako servis postane jako popularan, sljedeći korak je Workers Paid za 5 USD mjesečno. Vlastita domena (npr. `djecjikalendardubrovnik.hr`) je opcionalna, oko 10–20 € godišnje; bez nje adresa je `djecji-kalendar-dubrovnik.pages.dev`.
 
@@ -66,10 +66,10 @@ Od 1. 9. 2026. D1 na besplatnom paketu odbija upite iznad dnevnog limita. Ako se
 | Zajednica tehničke kulture (ztk-du.hr), uključuje i Futuru | isti REST API | Crawl-delay 30 s, pa jedan zahtjev; gostujuće radionice u školama se izuzimaju |
 | Advent u Gradu – Dječji program (adventugradu.com) | HTML i endpoint gumba „Učitaj još” | sezonski; „radionice zatvorenog tipa” se izuzimaju |
 | Dubrovačke knjižnice (dkd.hr) | HTML popis i stranice detalja | vlastiti kalendar knjižnice je oskudan (provjereno i po danima); adventske knjižnične radionice stižu preko Advent programa |
-| Kazalište Marina Držića (kmd.hr) | raspored i stranica predstave | stara domena kazaliste-dubrovnik.hr više nije kazališna; izvedbe bez online prodaje (npr. jutarnje za škole) idu na pregled |
+| Kazalište Marina Držića (kmd.hr) | raspored i stranica predstave | stara domena kazaliste-dubrovnik.hr više nije kazališna; izvedbe bez online prodaje (npr. jutarnje za škole) se ne prikazuju |
 | Dubrovački kinematografi (kinematografi.org) | „Filmovi za djecu” × dnevni program | 7 dana unaprijed |
 | CineStar Dvori Lapad (cinestarcinemas.hr) | jedna HTML stranica s programom | animirani filmovi sa sinkroniziranim projekcijama; jedno događanje po filmu i danu |
-| TZ grada Dubrovnika (kalendar.dubrovnik.hr) | HTML kartice (svih 266, ne samo 100 iz JSON-LD-a) | većina je za odrasle i filtrira se |
+| TZ grada Dubrovnika (kalendar.dubrovnik.hr) | HTML kartice (sve, ne samo prvih 100 iz JSON-LD-a) | većina je za odrasle i filtrira se |
 | Dubrovačke ljetne igre (dubrovnik-festival.hr) | HTML programa i stranica predstave | samo ljeti; godina se ne piše, pa se zaključuje iz dana u tjednu; od 40-ak izvedbi za djecu je tek pokoja |
 | TZ Konavala (visit.cavtat-konavle.com) | HTML kartice i stranica detalja | samo **Cavtat i Čilipi**; ostatak Konavala je predaleko |
 | TZ Župe dubrovačke (dubrovnik-riviera.hr) | RSS vijesti | nema kalendar: datum se čita iz rečenice („u nedjelju, 13. prosinca 2026., s početkom u 14:00”); objava se uzima samo ako navodi točno jedan dan |
@@ -137,6 +137,7 @@ Za frontend s hot reloadom: `npm run dev:web` (http://localhost:5173, `/api` se 
 
 - **Nema administracije.** Stanje izvora (zadnja uspješna provjera, broj događanja) vidi se na stranici „O projektu”. Ako svi izvori padnu ili neki ne radi 3 dana zaredom, GitHub job završi greškom i GitHub pošalje e-mail vlasniku repozitorija.
 - **Promjena strukture stranice nekog izvora**: adapter će javiti 0 događanja ili grešku, a ostali izvori rade dalje. Popravak je obično jedan selektor u odgovarajućem adapteru.
+- **Stara adresa** `dubrovnik-za-male.pages.dev` (ime projekta do prosinca 2026.) samo preusmjerava na novu i briše stari service worker. Taj Pages projekt ne treba brisati, jer bi ime tada mogao preuzeti netko drugi.
 - **Novi izvor**: dodajte datoteku u `pipeline/src/adapters/` i registrirajte je u `adapters/index.ts`.
 - **Testovi adaptera** rade na spremljenim kopijama stranica izvora u `pipeline/fixtures/`. To je tuđi sadržaj, pa nije u repozitoriju (`.gitignore`); bez te mape se testovi adaptera preskaču. Kopiju napravite sami, npr. `curl -o pipeline/fixtures/kmd.html https://www.kmd.hr/...` (imena datoteka su u `pipeline/test/adapters.test.ts`), a očekivane vrijednosti u testu prilagodite sadržaju.
 - **Rasporedi u javnom repozitoriju**: GitHub gasi zakazane workflowe nakon 60 dana bez commita. Podaci su u D1, ne u gitu, pa scrape job sam ne commita: kad je zadnji commit stariji od 50 dana, napravi prazan commit `chore: keep-alive [skip ci]`. Uz to svaki dan ponovno uključi rasporede (`gh workflow enable`), za slučaj da su već ugašeni. Prije lokalnog rada napravite `git pull`, jer bot može dodati commit.
@@ -156,7 +157,7 @@ Za frontend s hot reloadom: `npm run dev:web` (http://localhost:5173, `/api` se 
 
 ### Ručni test pusha nakon deploya
 
-Isporuka push obavijesti u stvarni preglednik nije mogla biti testirana lokalno. Lokalno su provjereni spremanje pretplate, sastavljanje poruke, poziv prema FCM-u i brisanje nevažeće pretplate. Nakon deploya:
+Automatski testovi provjeravaju spremanje pretplate, sastavljanje poruka i brisanje nevažećih pretplata, ali ne i isporuku na stvarni uređaj. Nakon većih promjena obavijesti:
 
 1. Na Androidu (Chrome) otvorite stranicu, idite na Obavijesti i uključite ih.
 2. U GitHubu otvorite Actions → „Obavijesti (push)” → *Run workflow* sa `slot` i `force = true`. Obavijest treba stići za nekoliko sekundi, a dodir na nju otvara aplikaciju.
