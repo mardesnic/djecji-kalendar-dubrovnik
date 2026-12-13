@@ -1,0 +1,46 @@
+{
+  "name": "dubrovnik-za-male",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Dubrovnik za male – javni kalendar dječjih događanja u Dubrovniku",
+  "scripts": {
+    "dev:api": "wrangler dev --config worker/wrangler.toml --port 8787",
+    "dev:web": "vite --config web/vite.config.ts",
+    "build": "vite build --config web/vite.config.ts",
+    "db:migrate:local": "wrangler d1 migrations apply dubrovnik-za-male --local --config worker/wrangler.toml",
+    "db:migrate:remote": "wrangler d1 migrations apply dubrovnik-za-male --remote --config worker/wrangler.toml",
+    "deploy": "npm run build && wrangler deploy --config worker/wrangler.toml",
+    "scrape": "tsx pipeline/src/run.ts",
+    "scrape:dry": "tsx pipeline/src/run.ts --dry",
+    "digest": "tsx pipeline/src/digest.ts",
+    "vapid": "web-push generate-vapid-keys --json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p worker/tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "@types/web-push": "^3.6.4",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.172.1"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "preact": "^11.3.0",
+    "web-push": "^4.0.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mardesnic/dubrovnik-za-male"
+  }
+}

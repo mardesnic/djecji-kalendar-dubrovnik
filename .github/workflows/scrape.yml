@@ -1,0 +1,41 @@
+name: Dnevno prikupljanje
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '40 5 * * *' # 06:40 / 07:40 Zagreb
+
+concurrency:
+  group: scrape
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    if: vars.LIVE == 'true' # set once API_BASE/ADMIN_TOKEN secrets exist
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: write # only for the keep-alive step below
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Prikupi, spoji i primijeni
+        run: npm run scrape
+        env:
+          API_BASE: ${{ secrets.API_BASE }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          SITE_URL: ${{ secrets.SITE_URL }}
+      # In a public repository GitHub disables scheduled workflows after 60 days without commits.
+      # Re-enabling them through the API every day is meant to keep them alive (GitHub does not
+      # document that this resets the counter; any commit to the repository does).
+      - name: Keep the schedules enabled
+        if: always()
+        run: gh workflow enable scrape.yml && gh workflow enable digest.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

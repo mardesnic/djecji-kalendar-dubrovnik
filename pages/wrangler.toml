@@ -1,0 +1,10 @@
+# Public site: https://dubrovnik-za-male.pages.dev
+# Pages serves the static frontend (web/dist); /api/* is forwarded to the Worker
+# `dubrovnik-za-male`, which holds the D1 database and the daily cron.
+name = "dubrovnik-za-male"
+pages_build_output_dir = "../web/dist"
+compatibility_date = "2026-11-01"
+
+[[services]]
+binding = "API"
+service = "dubrovnik-za-male"

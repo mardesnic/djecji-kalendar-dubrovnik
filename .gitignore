@@ -1,0 +1,10 @@
+node_modules/
+web/dist/
+.wrangler/
+worker/.dev.vars
+.env
+*.log
+.env.production
+.cloudflare-token
+# saved copies of source pages for adapter tests (third-party content, kept local)
+pipeline/fixtures/

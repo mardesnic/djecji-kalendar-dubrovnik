@@ -1,0 +1,12 @@
+import type { Adapter } from './types';
+import { cdmo } from './cdmo';
+import { dkd } from './dkd';
+import { tz } from './tz';
+import { advent } from './advent';
+import { radionice } from './radionice';
+import { ztk } from './ztk';
+import { kino } from './kino';
+import { kmd } from './kmd';
+
+/** Order matters only for logs; priority decides conflicts. */
+export const ADAPTERS: Adapter[] = [cdmo, ztk, dkd, advent, kino, kmd, tz, radionice];

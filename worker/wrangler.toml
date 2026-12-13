@@ -1,0 +1,25 @@
+name = "dubrovnik-za-male"
+main = "src/index.ts"
+workers_dev = false # public site is the Pages project (pages/), which reaches this Worker via a service binding
+preview_urls = false
+compatibility_date = "2026-11-01"
+
+# Frontend (built by Vite) served as static assets — free and unlimited on Workers.
+[assets]
+directory = "../web/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dubrovnik-za-male"
+database_id = "ab8d57e4-d1f6-4441-ab5c-daa046370f6a"
+migrations_dir = "migrations"
+
+[triggers]
+crons = [] # schedules live in GitHub Actions; empty list also removes the old Cloudflare crons
+
+[vars]
+VAPID_PUBLIC_KEY = "BI4xIr2BCOEqF9UsXSZMub_3RohKdUs8RdfmmJ0FDggH_QqA4658bENe6OyZjc6edRSLOzk_MsTZ8sKdwfI-Ogg"     # public key, safe to expose
+# secret (wrangler secret put): ADMIN_TOKEN

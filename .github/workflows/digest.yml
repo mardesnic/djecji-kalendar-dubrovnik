@@ -1,0 +1,39 @@
+name: Tjedni pregled (push)
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Pošalji odmah (zanemari ponedjeljak 08:00)'
+        type: choice
+        options: ['false', 'true']
+        default: 'false'
+  # Two runs cover CET and CEST; the job only sends Monday 08–11 Europe/Zagreb, at most once a week per subscriber.
+  schedule:
+    - cron: '20 6,7 * * 1'
+
+concurrency:
+  group: digest
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    if: vars.LIVE == 'true' # set once API_BASE/ADMIN_TOKEN secrets exist
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run digest
+        env:
+          FORCE: ${{ inputs.force }}
+          API_BASE: ${{ secrets.API_BASE }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          SITE_URL: ${{ secrets.SITE_URL }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
