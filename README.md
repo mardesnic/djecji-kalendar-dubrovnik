@@ -68,6 +68,7 @@ Od 1. 9. 2026. D1 na besplatnom paketu odbija upite iznad dnevnog limita. Ako se
 | Dubrovačke knjižnice (dkd.hr) | HTML popis i stranice detalja | vlastiti kalendar knjižnice je oskudan (provjereno i po danima); adventske knjižnične radionice stižu preko Advent programa |
 | Kazalište Marina Držića (kmd.hr) | raspored i stranica predstave | stara domena kazaliste-dubrovnik.hr više nije kazališna; izvedbe bez online prodaje (npr. jutarnje za škole) idu na pregled |
 | Dubrovački kinematografi (kinematografi.org) | „Filmovi za djecu” × dnevni program | 7 dana unaprijed |
+| CineStar Dvori Lapad (cinestarcinemas.hr) | jedna HTML stranica s programom | animirani filmovi sa sinkroniziranim projekcijama; jedno događanje po filmu i danu |
 | TZ grada Dubrovnika (kalendar.dubrovnik.hr) | HTML kartice (svih 266, ne samo 100 iz JSON-LD-a) | većina je za odrasle i filtrira se |
 | Dubrovačke ljetne igre (dubrovnik-festival.hr) | HTML programa i stranica predstave | samo ljeti; godina se ne piše, pa se zaključuje iz dana u tjednu; od 40-ak izvedbi za djecu je tek pokoja |
 | TZ Konavala (visit.cavtat-konavle.com) | HTML kartice i stranica detalja | samo **Cavtat i Čilipi**; ostatak Konavala je predaleko |

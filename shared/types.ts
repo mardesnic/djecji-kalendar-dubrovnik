@@ -43,6 +43,8 @@ export interface RawEvent {
   registrationText?: string | null;
   status?: EventStatus;
   sourceCategories?: string[];
+  /** set by an adapter whose source is a single kind of event (e.g. a cinema); replaces keyword categorisation */
+  categories?: CategoryId[];
   /** e.g. "Radionica zatvorenog tipa" → not open to the public */
   closed?: boolean;
   /** uncertain whether open to the public → kept out of sight, never auto-published */

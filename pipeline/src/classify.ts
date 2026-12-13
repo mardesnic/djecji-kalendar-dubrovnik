@@ -176,7 +176,7 @@ export function classify(ev: RawEvent, opts: { kidsPrior: number; aggregator?: b
 
   return {
     kidsScore: Math.round(kidsScore * 10) / 10,
-    categories: categorize(`${ev.title}\n${ev.description ?? ''}\n${(ev.sourceCategories ?? []).join(' ')}`),
+    categories: ev.categories?.length ? ev.categories : categorize(`${ev.title}\n${ev.description ?? ''}\n${(ev.sourceCategories ?? []).join(' ')}`),
     ageMin: age.min,
     ageMax: age.max,
     ageText: ev.ageText ?? age.text,

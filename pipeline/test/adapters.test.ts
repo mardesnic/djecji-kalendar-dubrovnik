@@ -6,6 +6,7 @@ import { parseTz } from '../src/adapters/tz';
 import { parseAdvent } from '../src/adapters/advent';
 import { parseRadionice } from '../src/adapters/radionice';
 import { parseKidsFilms, parseDay } from '../src/adapters/kino';
+import { parseCinestar, dayToDate } from '../src/adapters/cinestar';
 import { parseKmdSchedule, inferYear } from '../src/adapters/kmd';
 import { parseKonavle, parseKonavleDetail } from '../src/adapters/konavle';
 import { parseZupaFeed, mapZupa, eventDate, eventTime } from '../src/adapters/zupa';
@@ -85,6 +86,31 @@ suite('kino', () => {
     const asterixKids = kids.has('/program/svi-filmovi/asterix-kraljevstvo-nubije');
     expect(ev.some((e) => /ASTERIX/i.test(e.title))).toBe(asterixKids);
     for (const e of ev) expect(e.startTime).toMatch(/^\d{2}:\d{2}$/);
+  });
+});
+
+suite('cinestar', () => {
+  const ev = parseCinestar(fx('cinestar.html'), '2026-12-13');
+  it('keeps only animated films with dubbed screenings, one event per film and day', () => {
+    const titles = new Set(ev.map((e) => e.title));
+    expect(titles).toEqual(new Set(['Kino: Angry Birds film 3', 'Kino: Asterix: Kraljevstvo Nubije', 'Kino: Hexe: Kraljevstvo čarolije', 'Kino: Mačak u šeširu']));
+    expect(new Set(ev.map((e) => e.externalId)).size).toBe(ev.length);
+    // screenings already started today are marked disabled and skipped
+    expect(ev.some((e) => e.title === 'Kino: Mačak u šeširu' && e.startDate === '2026-12-13')).toBe(false);
+    for (const e of ev) {
+      expect(e.startDate >= '2026-12-13').toBe(true);
+      expect(e.startTime).toMatch(/^\d{1,2}:\d{2}$/);
+      expect(e.location).toBe('CineStar Dvori Lapad');
+    }
+  });
+});
+
+describe('cinestar dates', () => {
+  it('reads day labels and rolls the year in January', () => {
+    expect(dayToDate('DANAS, 13.12.', '2026-12-13')).toBe('2026-12-13');
+    expect(dayToDate('četvrtak, 17.12.', '2026-12-13')).toBe('2026-12-17');
+    expect(dayToDate('subota 2.1.', '2026-12-28')).toBe('2027-01-02');
+    expect(dayToDate('sutra', '2026-12-13')).toBeNull();
   });
 });
 
