@@ -56,9 +56,13 @@ describe('merge', () => {
     const cancelled = merge(s, [out(A, [{ ...own, startDate: '2026-12-21', status: 'cancelled' }], { from: T, to: '2027-01-31' })], 't4', T);
     expect(cancelled.changes.map((c) => c.kind)).toEqual(['cancelled']);
 
-    const gone = merge(s, [out(A, [], { from: T, to: '2027-01-31' })], 't5', T);
-    expect(gone.changes.map((c) => c.kind)).toEqual(['removed']);
-    expect(gone.events[0].unconfirmed).toContain('removed');
+    // an empty listing looks like a blocked response: nothing is removed
+    expect(merge(s, [out(A, [], { from: T, to: '2027-01-31' })], 't5', T).changes).toHaveLength(0);
+
+    const other = { ...own, externalId: 'drugo', url: 'https://a.hr/drugo', title: 'Sasvim drugo događanje', startDate: '2027-01-10' };
+    const gone = merge(s, [out(A, [other], { from: T, to: '2027-01-31' })], 't6', T);
+    expect(gone.changes.map((c) => c.kind)).toContain('removed');
+    expect(gone.events.find((e) => e.title === own.title)!.unconfirmed).toContain('removed');
   });
 
   it('a failed source does not mark its events as removed', () => {
