@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      contents: read
-      actions: write # only for the keep-alive step below
+      contents: write # only for the keep-alive commit below
+      actions: write # only for re-enabling the schedules below
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,8 +31,22 @@ jobs:
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
           SITE_URL: ${{ secrets.SITE_URL }}
       # In a public repository GitHub disables scheduled workflows after 60 days without commits.
-      # Re-enabling them through the API every day is meant to keep them alive (GitHub does not
-      # document that this resets the counter; any commit to the repository does).
+      # The scrape stores data in D1, not in git, so it never commits on its own: when the last
+      # commit is older than 50 days, push an empty one. Pushes made with GITHUB_TOKEN do not
+      # start other workflows, and [skip ci] makes that explicit.
+      - name: Keep-alive commit
+        if: always()
+        run: |
+          last=$(git log -1 --format=%ct)
+          age=$(( ($(date +%s) - last) / 86400 ))
+          echo "Zadnji commit prije $age dana"
+          if [ "$age" -ge 50 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "chore: keep-alive [skip ci]"
+            git push
+          fi
+      # Second line of defence: re-enable the schedules in case GitHub has already disabled them.
       - name: Keep the schedules enabled
         if: always()
         run: gh workflow enable scrape.yml && gh workflow enable digest.yml

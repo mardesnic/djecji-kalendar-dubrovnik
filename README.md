@@ -30,7 +30,7 @@ Javni, besplatni kalendar dječjih događanja u Dubrovniku. Aplikacija svaki dan
 | Baza | Cloudflare D1 (SQLite), obični SQL | besplatno, a lako se prebaci na SQLite ili Postgres |
 | Prikupljanje | Node u GitHub Actions | besplatni Worker ima samo 10 ms CPU-a po pozivu, što nije dovoljno za parsiranje HTML-a od 1,3 MB |
 | Push | biblioteka `web-push` (VAPID) u GitHub Actions | enkripcija za tisuće pretplata ne stane u 10 ms CPU-a |
-| Raspored | `schedule` u GitHub Actions | bez dodatnih tokena; u javnom repozitoriju GitHub gasi rasporede nakon 60 dana bez commita, pa ih scrape job svaki dan ponovno uključuje (vidi Održavanje) |
+| Raspored | `schedule` u GitHub Actions | bez dodatnih tokena; u javnom repozitoriju GitHub gasi rasporede nakon 60 dana bez commita, pa scrape job tada napravi prazan commit (vidi Održavanje) |
 
 **Razmotrene alternative.**
 - **Supabase**: besplatni projekti se pauziraju nakon tjedan dana neaktivnosti.
@@ -128,7 +128,7 @@ Za frontend s hot reloadom: `npm run dev:web` (http://localhost:5173, `/api` se 
 - **Promjena strukture stranice nekog izvora**: adapter će javiti 0 događanja ili grešku, a ostali izvori rade dalje. Popravak je obično jedan selektor u odgovarajućem adapteru.
 - **Novi izvor**: dodajte datoteku u `pipeline/src/adapters/` i registrirajte je u `adapters/index.ts`.
 - **Testovi adaptera** rade na spremljenim kopijama stranica izvora u `pipeline/fixtures/`. To je tuđi sadržaj, pa nije u repozitoriju (`.gitignore`); bez te mape se testovi adaptera preskaču. Kopiju napravite sami, npr. `curl -o pipeline/fixtures/kmd.html https://www.kmd.hr/...` (imena datoteka su u `pipeline/test/adapters.test.ts`), a očekivane vrijednosti u testu prilagodite sadržaju.
-- **Rasporedi u javnom repozitoriju**: GitHub gasi zakazane workflowe nakon 60 dana bez commita. Scrape job ih zato svaki dan ponovno uključuje (`gh workflow enable`); GitHub ne jamči da to resetira brojač, pa ako repozitorij dugo miruje, povremeno provjerite datum „Podaci ažurirani” na stranici ili napravite bilo kakav commit.
+- **Rasporedi u javnom repozitoriju**: GitHub gasi zakazane workflowe nakon 60 dana bez commita. Podaci su u D1, ne u gitu, pa scrape job sam ne commita: kad je zadnji commit stariji od 50 dana, napravi prazan commit `chore: keep-alive [skip ci]`. Uz to svaki dan ponovno uključi rasporede (`gh workflow enable`), za slučaj da su već ugašeni. Prije lokalnog rada napravite `git pull`, jer bot može dodati commit.
 
 ## Web push i iOS
 
