@@ -1,7 +1,7 @@
 // Polite HTTP client: identifies itself, respects robots.txt, rate-limits per host, retries transient errors.
 
-const SITE = process.env.SITE_URL || 'https://dubrovnik-za-male (site URL not configured)';
-export const USER_AGENT = `DubrovnikZaMale/1.0 (+${SITE}; public kids events calendar)`;
+const SITE = process.env.SITE_URL || 'https://djecji-kalendar-dubrovnik (site URL not configured)';
+export const USER_AGENT = `DjecjiKalendarDubrovnik/1.0 (+${SITE}; public kids events calendar)`;
 const MIN_GAP_MS = Number(process.env.HTTP_MIN_GAP_MS ?? 1200);
 const TIMEOUT_MS = 25_000;
 
@@ -51,7 +51,7 @@ async function disallowedPaths(origin: string): Promise<string[]> {
   return rules;
 }
 
-export function parseRobots(txt: string, agent = 'dubrovnikzamale'): string[] {
+export function parseRobots(txt: string, agent = 'djecjikalendardubrovnik'): string[] {
   const groups: { agents: string[]; disallow: string[] }[] = [];
   let cur: { agents: string[]; disallow: string[] } | null = null;
   let lastWasAgent = false;

@@ -1,6 +1,6 @@
 {
-  "name": "Dubrovnik za male",
-  "short_name": "Za male",
+  "name": "Dječji kalendar Dubrovnik",
+  "short_name": "Dječji kalendar",
   "description": "Dječja događanja u Dubrovniku na jednom mjestu",
   "lang": "hr",
   "start_url": "/?izvor=pwa",

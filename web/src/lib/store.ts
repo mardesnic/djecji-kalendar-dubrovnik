@@ -20,7 +20,7 @@ const DEFAULTS: Settings = {
   seenIntro: false,
 };
 
-const KEY = 'dzm:settings:v1';
+const KEY = 'djk:settings:v1';
 let state: Settings = load();
 const listeners = new Set<(s: Settings) => void>();
 

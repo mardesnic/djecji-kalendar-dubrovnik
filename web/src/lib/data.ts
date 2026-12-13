@@ -10,7 +10,7 @@ export interface EventsPayload {
   offline?: boolean;
 }
 
-const CACHE_KEY = 'dzm:events:v1';
+const CACHE_KEY = 'djk:events:v1';
 
 export function useEvents() {
   const [data, setData] = useState<EventsPayload | null>(() => {
@@ -31,7 +31,7 @@ export function useEvents() {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const d = (await r.json()) as EventsPayload;
         if (!alive) return;
-        if (r.headers.get('x-dzm-offline')) {
+        if (r.headers.get('x-djk-offline')) {
           setData({ ...d, offline: true });
           return;
         }

@@ -7,8 +7,8 @@ const t6 = (t: string) => `${t.replace(':', '')}00`;
 
 /** Build a single-event .ics (floating local time in Europe/Zagreb). */
 export function toIcs(e: PublicEvent): string {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dubrovnik za male//HR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT'];
-  lines.push(`UID:${e.id}@dubrovnik-za-male`);
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dječji kalendar Dubrovnik//HR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT'];
+  lines.push(`UID:${e.id}@djecji-kalendar-dubrovnik`);
   lines.push(`DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`);
   if (e.startTime) {
     lines.push(`DTSTART;TZID=Europe/Zagreb:${d8(e.startDate)}T${t6(e.startTime)}`);

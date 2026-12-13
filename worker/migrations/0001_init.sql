@@ -1,4 +1,4 @@
--- Dubrovnik za male schema (Cloudflare D1 / SQLite). Plain SQL so it ports to any SQLite/Postgres.
+-- Dječji kalendar Dubrovnik schema (Cloudflare D1 / SQLite). Plain SQL so it ports to any SQLite/Postgres.
 
 CREATE TABLE sources (
   id TEXT PRIMARY KEY,

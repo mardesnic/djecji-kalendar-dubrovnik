@@ -97,8 +97,8 @@ subscribe((s) => {
 });
 
 // Subscriptions made before notifications were chosen by kind: send the current choice once.
-if (getSettings().notify.enabled && localStorage.getItem('dzm:prefs-v') !== '2') {
+if (getSettings().notify.enabled && localStorage.getItem('djk:prefs-v') !== '2') {
   syncPush()
-    .then(() => localStorage.setItem('dzm:prefs-v', '2'))
+    .then(() => localStorage.setItem('djk:prefs-v', '2'))
     .catch(() => {});
 }

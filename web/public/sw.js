@@ -1,4 +1,4 @@
-// Dubrovnik za male service worker: offline shell + last events, and Web Push.
+// Dječji kalendar Dubrovnik service worker: offline shell + last events, and Web Push.
 const VERSION = 'v1';
 const SHELL = `shell-${VERSION}`;
 const DATA = 'data';
@@ -44,7 +44,7 @@ self.addEventListener('fetch', (e) => {
           caches.match(req).then((r) => {
             if (!r) return new Response('{"events":[],"offline":true}', { headers: { 'content-type': 'application/json' } });
             const h = new Headers(r.headers);
-            h.set('x-dzm-offline', '1');
+            h.set('x-djk-offline', '1');
             return r.blob().then((b) => new Response(b, { headers: h }));
           }),
         ),
@@ -87,14 +87,14 @@ self.addEventListener('push', (e) => {
   try {
     data = e.data ? e.data.json() : {};
   } catch {
-    data = { title: 'Dubrovnik za male', body: e.data ? e.data.text() : '' };
+    data = { title: 'Dječji kalendar Dubrovnik', body: e.data ? e.data.text() : '' };
   }
   e.waitUntil(
-    self.registration.showNotification(data.title || 'Dubrovnik za male', {
+    self.registration.showNotification(data.title || 'Dječji kalendar Dubrovnik', {
       body: data.body || '',
       icon: '/icons/icon-192.png',
       badge: '/icons/badge-96.png',
-      tag: data.tag || 'dzm',
+      tag: data.tag || 'djk',
       data: { url: data.url || '/' },
       lang: 'hr',
     }),

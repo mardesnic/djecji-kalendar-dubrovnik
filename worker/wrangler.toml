@@ -1,4 +1,4 @@
-name = "dubrovnik-za-male"
+name = "djecji-kalendar-dubrovnik"
 main = "src/index.ts"
 workers_dev = false # public site is the Pages project (pages/), which reaches this Worker via a service binding
 preview_urls = false
@@ -13,8 +13,8 @@ run_worker_first = ["/api/*"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "dubrovnik-za-male"
-database_id = "ab8d57e4-d1f6-4441-ab5c-daa046370f6a"
+database_name = "djecji-kalendar-dubrovnik"
+database_id = "8c598256-eb99-4fbc-b681-84b6f98c5b16"
 migrations_dir = "migrations"
 
 [triggers]

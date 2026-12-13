@@ -75,7 +75,7 @@ function weekly(list: PublicEvent[], fresh: PublicEvent[], today: string): PushP
     needReg.length ? `✍️ ${needReg.length} uz prijavu` : null,
   ].filter(Boolean).join(' · ');
   return {
-    title: 'Dubrovnik za male: pregled idućih 14 dana',
+    title: 'Dječji kalendar Dubrovnik: pregled idućih 14 dana',
     body: [stats, ...picks.map((e) => line(e))].join('\n'),
     url: `${SITE}/?od=tjedni-pregled`,
     tag: `weekly-${today}`,

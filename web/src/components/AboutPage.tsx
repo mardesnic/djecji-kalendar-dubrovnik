@@ -12,7 +12,7 @@ export function AboutPage() {
       </h1>
       <div class="panel">
         <p>
-          <strong>Dubrovnik za male</strong> svaki dan automatski pregledava web-stranice dubrovačkih ustanova i organizatora i na jednom mjestu
+          <strong>Dječji kalendar Dubrovnik</strong> svaki dan automatski pregledava web-stranice dubrovačkih ustanova i organizatora i na jednom mjestu
           prikazuje radionice, predstave i druga događanja za djecu (prvenstveno 5–10 godina).
         </p>
         <p>
@@ -61,8 +61,8 @@ export function AboutPage() {
         <h3>Otvoreni kod</h3>
         <p>
           Aplikacija je otvorenog koda (MIT licenca):{' '}
-          <a href="https://github.com/mardesnic/dubrovnik-za-male" target="_blank" rel="noopener">
-            github.com/mardesnic/dubrovnik-za-male
+          <a href="https://github.com/mardesnic/djecji-kalendar-dubrovnik" target="_blank" rel="noopener">
+            github.com/mardesnic/djecji-kalendar-dubrovnik
           </a>
         </p>
       </div>

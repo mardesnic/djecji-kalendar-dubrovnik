@@ -1,15 +1,15 @@
 {
-  "name": "dubrovnik-za-male",
+  "name": "djecji-kalendar-dubrovnik",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Dubrovnik za male – javni kalendar dječjih događanja u Dubrovniku",
+  "description": "Dječji kalendar Dubrovnik – javni kalendar dječjih događanja u Dubrovniku",
   "scripts": {
     "dev:api": "wrangler dev --config worker/wrangler.toml --port 8787",
     "dev:web": "vite --config web/vite.config.ts",
     "build": "vite build --config web/vite.config.ts",
-    "db:migrate:local": "wrangler d1 migrations apply dubrovnik-za-male --local --config worker/wrangler.toml",
-    "db:migrate:remote": "wrangler d1 migrations apply dubrovnik-za-male --remote --config worker/wrangler.toml",
+    "db:migrate:local": "wrangler d1 migrations apply djecji-kalendar-dubrovnik --local --config worker/wrangler.toml",
+    "db:migrate:remote": "wrangler d1 migrations apply djecji-kalendar-dubrovnik --remote --config worker/wrangler.toml",
     "deploy": "npm run build && wrangler deploy --config worker/wrangler.toml",
     "scrape": "tsx pipeline/src/run.ts",
     "scrape:dry": "tsx pipeline/src/run.ts --dry",
@@ -41,6 +41,6 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/mardesnic/dubrovnik-za-male"
+    "url": "https://github.com/mardesnic/djecji-kalendar-dubrovnik"
   }
 }

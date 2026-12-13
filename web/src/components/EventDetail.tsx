@@ -172,5 +172,5 @@ export function EventDetail({ e, loading, onClose }: { e: PublicEvent | undefine
 }
 
 export function alertToast(msg: string) {
-  dispatchEvent(new CustomEvent('dzm-toast', { detail: { msg } }));
+  dispatchEvent(new CustomEvent('djk-toast', { detail: { msg } }));
 }

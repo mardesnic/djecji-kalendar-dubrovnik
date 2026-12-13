@@ -21,8 +21,8 @@ function Toasts() {
       clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setT(null), 4000);
     };
-    addEventListener('dzm-toast', h);
-    return () => removeEventListener('dzm-toast', h);
+    addEventListener('djk-toast', h);
+    return () => removeEventListener('djk-toast', h);
   }, []);
   if (!t) return null;
   return (
@@ -91,8 +91,8 @@ export function App() {
         <a class="brand" href="/" onClick={() => setF({ ...EMPTY_FILTERS })}>
           <Logo size={34} />
           <span>
-            <strong>Dubrovnik za male</strong>
-            <small>dječja događanja u gradu</small>
+            <strong>Dječji kalendar</strong>
+            <small>Dubrovnik</small>
           </span>
         </a>
         <nav class="top-actions">

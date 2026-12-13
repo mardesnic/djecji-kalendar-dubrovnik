@@ -1,8 +1,8 @@
-# Dubrovnik za male
+# Dječji kalendar Dubrovnik
 
-Javna adresa: **https://dubrovnik-za-male.pages.dev**
+Javna adresa: **https://djecji-kalendar-dubrovnik.pages.dev**
 
-Javni, besplatni kalendar dječjih događanja u Dubrovniku. Aplikacija svaki dan automatski pregledava web-stranice ustanova i organizatora, prepoznaje događanja za djecu, spaja duplikate i prikazuje ih na jednom mjestu. Ponedjeljkom ujutro može poslati tjedni pregled kao web push obavijest.
+Javni, besplatni kalendar dječjih događanja u Dubrovniku. Aplikacija svaki dan automatski pregledava web-stranice ustanova i organizatora, prepoznaje događanja za djecu, spaja duplikate i prikazuje ih na jednom mjestu. Po želji šalje web push obavijesti o novim događanjima, planu za vikend i spremljenim događanjima.
 
 - Nema registracije, računa, reklama ni praćenja.
 - Radi kao PWA: može se instalirati na početni zaslon (Android i iOS), a bez interneta prikazuje zadnje učitane podatke.
@@ -54,9 +54,9 @@ Javni, besplatni kalendar dječjih događanja u Dubrovniku. Aplikacija svaki dan
 
 **CPU limit nije provjeren lokalno.** `wrangler dev` ne provodi limit od 10 ms. Nakon prvog deploya provjerite `npx wrangler tail --config worker/wrangler.toml` tijekom prvog prikupljanja i tjednog pregleda. Rute za GitHub Actions (`/api/admin/*`) su zato namjerno lagane: samo nadolazeća događanja, JSON se prosljeđuje kao tekst, pretplate se dohvaćaju u stranicama po 500.
 
-Od 1. 9. 2026. D1 na besplatnom paketu odbija upite iznad dnevnog limita. Ako servis postane jako popularan, sljedeći korak je Workers Paid za 5 USD mjesečno. Vlastita domena (npr. `dubrovnikzamale.hr`) je opcionalna, oko 10–20 € godišnje; bez nje adresa je `dubrovnik-za-male.pages.dev`.
+Od 1. 9. 2026. D1 na besplatnom paketu odbija upite iznad dnevnog limita. Ako servis postane jako popularan, sljedeći korak je Workers Paid za 5 USD mjesečno. Vlastita domena (npr. `djecjikalendardubrovnik.hr`) je opcionalna, oko 10–20 € godišnje; bez nje adresa je `djecji-kalendar-dubrovnik.pages.dev`.
 
-**Migracija.** Adapteri, klasifikacija i spajanje su čisti Node/TypeScript bez ovisnosti o Cloudflareu. Shema je običan SQL (`worker/migrations`). Bazu izvozite naredbom `wrangler d1 export dubrovnik-za-male --remote --output backup.sql`.
+**Migracija.** Adapteri, klasifikacija i spajanje su čisti Node/TypeScript bez ovisnosti o Cloudflareu. Shema je običan SQL (`worker/migrations`). Bazu izvozite naredbom `wrangler d1 export djecji-kalendar-dubrovnik --remote --output backup.sql`.
 
 ## Izvori
 
@@ -126,10 +126,10 @@ Za frontend s hot reloadom: `npm run dev:web` (http://localhost:5173, `/api` se 
 
 ## Postavljanje (jednokratno)
 
-1. **Cloudflare**: `npx wrangler login`, zatim `npx wrangler d1 create dubrovnik-za-male`. Dobiveni `database_id` upišite u `worker/wrangler.toml`.
+1. **Cloudflare**: `npx wrangler login`, zatim `npx wrangler d1 create djecji-kalendar-dubrovnik`. Dobiveni `database_id` upišite u `worker/wrangler.toml`.
 2. **VAPID ključevi**: `npm run vapid`. Javni ključ ide u `wrangler.toml` (`VAPID_PUBLIC_KEY`), a privatni samo u GitHub secrets.
 3. **Tajna Workera**: `npx wrangler secret put ADMIN_TOKEN --config worker/wrangler.toml` (dugačak nasumični niz; isti ide u GitHub secrets).
-4. **Prvi deploy**: `npm run db:migrate:remote && npm run deploy`. Zatim javna stranica na Cloudflare Pages: `cd pages && ../node_modules/.bin/wrangler pages project create dubrovnik-za-male --production-branch main && ../node_modules/.bin/wrangler pages deploy --branch main` (pokrenuti iz `pages/`, ne iz korijena: u korijenu wrangler pokreće automatsko podešavanje koje mijenja `package.json`). Pages poslužuje frontend i `/api/*` prosljeđuje Workeru preko service bindinga, pa Worker nema javnu adresu (`workers_dev = false`).
+4. **Prvi deploy**: `npm run db:migrate:remote && npm run deploy`. Zatim javna stranica na Cloudflare Pages: `cd pages && ../node_modules/.bin/wrangler pages project create djecji-kalendar-dubrovnik --production-branch main && ../node_modules/.bin/wrangler pages deploy --branch main` (pokrenuti iz `pages/`, ne iz korijena: u korijenu wrangler pokreće automatsko podešavanje koje mijenja `package.json`). Pages poslužuje frontend i `/api/*` prosljeđuje Workeru preko service bindinga, pa Worker nema javnu adresu (`workers_dev = false`).
 5. **GitHub secrets**: `API_BASE`, `SITE_URL` (oboje adresa Pages stranice), `ADMIN_TOKEN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (https URL stranice ili `mailto:`), `CLOUDFLARE_API_TOKEN` (predložak „Edit Cloudflare Workers” + dozvole D1: Edit i Cloudflare Pages: Edit) i `CLOUDFLARE_ACCOUNT_ID` (za automatski deploy). Na kraju postavite variable `LIVE=true` (pokreće dnevno prikupljanje i obavijesti) i, kad postoji `CLOUDFLARE_API_TOKEN`, `DEPLOY=true` (automatski deploy nakon pusha na main; dotad CI samo testira, a deploy se radi ručno).
 6. Pokrenite prvo prikupljanje: GitHub → Actions → „Dnevno prikupljanje” → *Run workflow*.
 

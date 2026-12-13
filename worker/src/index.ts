@@ -1,4 +1,4 @@
-// Dubrovnik za male API worker. Deliberately thin (free plan = 10 ms CPU per request):
+// Dječji kalendar Dubrovnik API worker. Deliberately thin (free plan = 10 ms CPU per request):
 // heavy lifting (scraping, merging, push encryption) runs in GitHub Actions.
 import { kindsOrLegacy, type StoredEvent, type NotifyPrefs, type SourceStatus } from '../../shared/types';
 import { addDays, todayZagreb } from '../../shared/dates';
