@@ -5,7 +5,8 @@ export const CATEGORIES: { id: CategoryId; label: string; emoji: string }[] = [
   { id: 'stem', label: 'STEM i znanost', emoji: '🔬' },
   { id: 'robotika', label: 'Robotika i informatika', emoji: '🤖' },
   { id: 'sport', label: 'Sport', emoji: '⚽' },
-  { id: 'kazaliste-kino', label: 'Kazalište i kino', emoji: '🎭' },
+  { id: 'kazaliste', label: 'Kazalište', emoji: '🎭' },
+  { id: 'kino', label: 'Kino', emoji: '🎬' },
   { id: 'kultura', label: 'Kultura i umjetnost', emoji: '🏛️' },
   { id: 'edukacija', label: 'Edukacija', emoji: '📚' },
   { id: 'obitelj', label: 'Obiteljska događanja', emoji: '👨‍👩‍👧' },
@@ -20,6 +21,13 @@ export const AGE_GROUPS: { id: AgeGroupId; label: string; min?: number; max?: nu
   { id: 'sve', label: 'Sve dobi' },
   { id: 'nepoznato', label: 'Dob nije navedena' },
 ];
+
+/** Category choices saved before "Kazalište i kino" was split in two keep both halves; unknown ids are dropped. */
+export function normalizeCategories(ids: unknown): CategoryId[] {
+  if (!Array.isArray(ids)) return [];
+  const out = ids.flatMap((c) => (c === 'kazaliste-kino' ? ['kazaliste', 'kino'] : [c]));
+  return CATEGORIES.map((c) => c.id).filter((id) => out.includes(id));
+}
 
 export const categoryLabel = (id: CategoryId) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
 export const categoryEmoji = (id: CategoryId) => CATEGORIES.find((c) => c.id === id)?.emoji ?? '';

@@ -101,6 +101,8 @@ suite('cinestar', () => {
       expect(e.startDate >= '2026-12-13').toBe(true);
       expect(e.startTime).toMatch(/^\d{1,2}:\d{2}$/);
       expect(e.location).toBe('CineStar Dvori Lapad');
+      expect(e.categories).toEqual(['kino']);
+      expect(e.ageText).toBeNull(); // animated films carry no rating badge
     }
   });
 });

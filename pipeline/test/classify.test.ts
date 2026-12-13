@@ -55,7 +55,11 @@ describe('titles', () => {
 
 import { buildMorning, buildReminder } from '../src/notify';
 import { kindsOrLegacy } from '../../shared/types';
+import { normalizeCategories } from '../../shared/taxonomy';
 describe('notifications', () => {
+  it('a saved "Kazalište i kino" choice becomes both new categories', () => {
+    expect(normalizeCategories(['sport', 'kazaliste-kino', 'nepostoji'])).toEqual(['sport', 'kazaliste', 'kino']);
+  });
   it('old weekly/biweekly subscriptions keep only the Monday overview', () => {
     expect(kindsOrLegacy({ frequency: 'biweekly', categories: [] } as never)).toEqual(['weekly']);
     expect(kindsOrLegacy({ kinds: ['reminder', 'x', 'new'] } as never)).toEqual(['new', 'reminder']);

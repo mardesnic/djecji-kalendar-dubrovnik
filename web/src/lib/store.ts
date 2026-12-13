@@ -1,5 +1,6 @@
 // Tiny persistent store (localStorage). Everything personal stays in the browser.
 import { useEffect, useState } from 'preact/hooks';
+import { normalizeCategories } from '../../../shared/taxonomy';
 import { DEFAULT_NOTIFY_KINDS, kindsOrLegacy, type CategoryId, type NotifyPrefs } from '../../../shared/types';
 
 export interface Settings {
@@ -33,6 +34,7 @@ function load(): Settings {
         notify: {
           ...DEFAULTS.notify,
           ...notify,
+          categories: normalizeCategories(notify.categories),
           // Someone already subscribed under the old weekly/biweekly choice keeps getting just the Monday overview.
           kinds: s.notify?.enabled || Array.isArray(s.notify?.kinds) ? kindsOrLegacy(s.notify) : DEFAULTS.notify.kinds,
         },

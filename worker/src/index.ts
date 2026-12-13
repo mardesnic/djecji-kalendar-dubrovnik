@@ -2,6 +2,7 @@
 // heavy lifting (scraping, merging, push encryption) runs in GitHub Actions.
 import { kindsOrLegacy, type StoredEvent, type NotifyPrefs, type SourceStatus } from '../../shared/types';
 import { addDays, todayZagreb } from '../../shared/dates';
+import { normalizeCategories } from '../../shared/taxonomy';
 import { rowToEvent, toPublic, upsertEvent, type Row } from './db';
 
 export interface Env {
@@ -58,7 +59,7 @@ function sanitizePrefs(p: Partial<NotifyPrefs> | undefined): NotifyPrefs {
   const kinds = kindsOrLegacy(p);
   return {
     kinds,
-    categories: arr(p?.categories, 20) as NotifyPrefs['categories'],
+    categories: normalizeCategories(p?.categories),
     // Saved event ids are kept only for the reminder, and only while it is on.
     favorites: kinds.includes('reminder') ? arr(p?.favorites, 300).filter((x) => /^[\w-]{1,80}$/.test(x)) : [],
   };

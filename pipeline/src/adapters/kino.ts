@@ -55,6 +55,7 @@ export function parseDay(html: string, date: string, kids: ReturnType<typeof par
       ageText: film.age ? `${film.age} god. (oznaka kina)` : null,
       priceText: null,
       sourceCategories: ['Film za djecu', genre].filter(Boolean),
+      categories: ['kino'],
     });
   });
   return out;

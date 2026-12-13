@@ -32,6 +32,9 @@ export function parseCinestar(html: string, today: string): RawEvent[] {
     const title = clean(h2.text());
     if (!url || !title) return;
     const synopsis = clean(item.find('.movie-desc > p').first().text());
+    // The cinema's rating badge, e.g. <img alt="Iznad 12 godina">; animated films usually have none.
+    const ageAlt = item.find('span.age img').attr('alt') ?? '';
+    const age = /(\d{1,2})\s*godin/i.exec(ageAlt)?.[1] ?? null;
     const slug = url.split('/').filter(Boolean).slice(-2).join('-');
     item.find('.day-wrapper').each((_, dw) => {
       const date = dayToDate(clean($(dw).find('.day').first().text()), today);
@@ -56,10 +59,10 @@ export function parseCinestar(html: string, today: string): RawEvent[] {
         startTime: perfs[0].time,
         location: VENUE,
         organizer: 'CineStar',
-        ageText: null,
+        ageText: age ? `${age}+ god. (oznaka kina)` : null,
         priceText: null,
         sourceCategories: ['Film za djecu', 'Animirani'],
-        categories: ['kazaliste-kino'],
+        categories: ['kino'],
       });
     });
   });

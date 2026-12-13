@@ -15,6 +15,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 }
 
 import { kindsOrLegacy } from '../../shared/types';
+import { normalizeCategories } from '../../shared/taxonomy';
 import type { Sub } from './push';
 import type { State } from './merge';
 
@@ -35,7 +36,7 @@ export async function fetchSubscriptions(): Promise<Sub[]> {
     out.push(
       ...page.subscriptions.map((s) => {
         const p = JSON.parse(s.prefs);
-        return { ...s, prefs: { categories: p.categories ?? [], favorites: p.favorites ?? [], kinds: kindsOrLegacy(p) } };
+        return { ...s, prefs: { categories: normalizeCategories(p.categories), favorites: p.favorites ?? [], kinds: kindsOrLegacy(p) } };
       }),
     );
     if (!page.next) break;
