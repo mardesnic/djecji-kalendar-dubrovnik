@@ -13,11 +13,11 @@ on:
         type: choice
         options: ['false', 'true']
         default: 'false'
-  # Two runs per slot cover CET and CEST; the job sends only inside the Zagreb window (08–11 h, 18–21 h),
-  # at most once a day per subscriber and slot. The morning runs come after the daily scrape (05:40 UTC).
+  # GitHub starts scheduled runs late (often by hours, worst at the top of the hour) and sometimes drops them,
+  # so this runs every hour at an odd minute and the job picks the slot from the Zagreb clock: morning 08–11 h,
+  # evening 18–21 h, otherwise nothing. Each subscriber still gets at most one message per slot and day.
   schedule:
-    - cron: '0 6,7 * * *'
-    - cron: '0 16,17 * * *'
+    - cron: '41 * * * *'
 
 concurrency:
   group: notify
@@ -37,7 +37,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run notify
         env:
-          SLOT: ${{ inputs.slot || (github.event.schedule == '0 16,17 * * *' && 'evening' || 'morning') }}
+          SLOT: ${{ inputs.slot || 'auto' }}
           FORCE: ${{ inputs.force }}
           API_BASE: ${{ secrets.API_BASE }}
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}

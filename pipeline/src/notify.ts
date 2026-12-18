@@ -2,6 +2,7 @@
 //   morning (08–11 Zagreb, at most one message a day): Friday → this weekend, Monday → next 14 days (only if something is new),
 //            otherwise (or when those have nothing) → events found since the last morning message.
 //   evening (18–21 Zagreb, at most one a day): reminder for saved events that start tomorrow.
+//   npm run notify                                      → slot from the current Zagreb hour (what the hourly schedule runs)
 //   npm run notify -- --slot=morning|evening            → respects the time window
 //   npm run notify -- --slot=morning --force            → send now (still once a day per subscriber)
 //   npm run notify -- --slot=morning --preview          → print what each subscriber would get, send nothing
@@ -13,7 +14,8 @@ import { sendAll, sendPush, type PushPayload, type Sub } from './push';
 const args = process.argv.slice(2);
 const force = args.includes('--force') || process.env.FORCE === 'true';
 const preview = args.includes('--preview');
-const slotArg = (args.find((a) => a.startsWith('--slot=')) ?? '').slice(7) || process.env.SLOT || '';
+const slotArg = (args.find((a) => a.startsWith('--slot=')) ?? '').slice(7) || process.env.SLOT || 'auto';
+const WINDOWS = { morning: [8, 11], evening: [18, 21] } as const;
 const SITE = (process.env.SITE_URL ?? 'http://localhost:5173').replace(/\/$/, '');
 const BASE = (process.env.API_BASE ?? 'http://localhost:8787').replace(/\/$/, '');
 
@@ -126,11 +128,12 @@ export function buildReminder(events: PublicEvent[], sub: SubView, today: string
 }
 
 async function main() {
-  if (slotArg !== 'morning' && slotArg !== 'evening') throw new Error('Navedite --slot=morning ili --slot=evening');
-  const slot = slotArg;
+  if (!['morning', 'evening', 'auto'].includes(slotArg)) throw new Error('Navedite --slot=morning, --slot=evening ili --slot=auto');
   const z = zagrebParts();
-  const [from, to] = slot === 'morning' ? [8, 11] : [18, 21];
-  if (!force && !preview && !(z.hour >= from && z.hour <= to)) {
+  const inWindow = (s: keyof typeof WINDOWS) => z.hour >= WINDOWS[s][0] && z.hour <= WINDOWS[s][1];
+  // GitHub runs scheduled jobs late, sometimes by hours, so the schedule fires hourly and the slot follows the clock.
+  const slot = slotArg === 'auto' ? (inWindow('evening') ? 'evening' : 'morning') : (slotArg as keyof typeof WINDOWS);
+  if (!force && !preview && !inWindow(slot)) {
     console.log(`Nije vrijeme (${slot}, Zagreb ${z.weekday} ${z.time}). Preskačem.`);
     return;
   }

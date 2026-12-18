@@ -119,6 +119,7 @@ set -a; . ./.env; set +a
 npm run scrape                # stvarno prikupljanje u lokalnu bazu
 npm run scrape -- --dry       # samo ispis klasifikacije, bez baze
 npm run notify -- --slot=morning --preview   # koje bi jutarnje obavijesti otišle (evening = podsjetnik)
+npm run notify -- --preview                  # isto, ali vrsta prema trenutačnom satu (kao zakazano pokretanje)
 npm test                      # klasifikacija, spajanje, obavijesti; testovi adaptera samo ako postoji pipeline/fixtures
 ```
 

@@ -59,8 +59,8 @@ export function App() {
   const behind = useRef(base);
   if (!detailId) behind.current = base;
   const page = detailId ? behind.current : base;
-  // The saved list is a page of its own (the heart), not a filter that sticks around.
-  const f: Filters = page === 'fav' ? { ...filters, section: 'spremljeno' } : filters;
+  // The saved list is a page of its own (the heart), not a filter that sticks around; the home page's categories do not hide saved events.
+  const f: Filters = page === 'fav' ? { ...filters, categories: [], section: 'spremljeno' } : filters;
   useEffect(() => {
     setShowFilters(false);
     scrollTo(0, 0); // a new page starts at the top, not at the previous page's scroll position
@@ -68,6 +68,8 @@ export function App() {
 
   const filtered = useMemo(() => applyFilters(events, f, s), [events, filters, page, s]);
   const groups = useMemo(() => groupByDay(filtered), [filtered]);
+  // Saved events that are over drop off the list, so they do not count on the heart either.
+  const savedCount = useMemo(() => applyFilters(events, { ...EMPTY_FILTERS, section: 'spremljeno' }, s).length, [events, s]);
   const detail = detailId ? events.find((e) => e.id === detailId) : undefined;
   const activeFilters = f.categories.length;
 
@@ -99,7 +101,7 @@ export function App() {
         <nav class="top-actions">
           <a class={`icon-btn ${page === 'fav' ? 'on' : ''}`} href="/spremljeno" aria-label="Spremljeno">
             <Heart filled={page === 'fav'} />
-            {s.favorites.length > 0 && <span class="pill">{s.favorites.length}</span>}
+            {savedCount > 0 && <span class="pill">{savedCount}</span>}
           </a>
           <a class={`icon-btn ${page === 'notify' ? 'on' : ''}`} href="/obavijesti" aria-label="Obavijesti">
             <Bell />
@@ -128,11 +130,13 @@ export function App() {
                   </button>
                 )}
               </label>
-              <button class={`btn btn-ghost tool ${activeFilters ? 'on' : ''}`} onClick={() => setShowFilters(true)} aria-label="Filteri">
-                <Sliders size={18} />
-                <span class="hide-sm">Filteri</span>
-                {activeFilters > 0 && <span class="badge">{activeFilters}</span>}
-              </button>
+              {page !== 'fav' && (
+                <button class={`btn btn-ghost tool ${activeFilters ? 'on' : ''}`} onClick={() => setShowFilters(true)} aria-label="Filteri">
+                  <Sliders size={18} />
+                  <span class="hide-sm">Filteri</span>
+                  {activeFilters > 0 && <span class="badge">{activeFilters}</span>}
+                </button>
+              )}
               {/* both options always visible, so nothing changes size or meaning when you tap */}
               <div class="seg" role="group" aria-label="Prikaz">
                 <button class={s.view === 'list' ? 'on' : ''} aria-pressed={s.view === 'list'} aria-label="Lista" title="Lista" onClick={() => update({ view: 'list' })}>
