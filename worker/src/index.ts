@@ -4,12 +4,14 @@ import { kindsOrLegacy, type StoredEvent, type NotifyPrefs, type SourceStatus } 
 import { addDays, todayZagreb } from '../../shared/dates';
 import { normalizeCategories } from '../../shared/taxonomy';
 import { rowToEvent, toPublic, upsertEvent, type Row } from './db';
+import { startJob } from './timer';
 
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
   ADMIN_TOKEN: string;
   VAPID_PUBLIC_KEY: string;
+  GITHUB_TOKEN?: string; // only for the cron in timer.ts
 }
 
 const json = (data: unknown, init: ResponseInit = {}) =>
@@ -309,5 +311,8 @@ export default {
       console.error(e);
       return err(500, (e as Error).message || 'Greška');
     }
+  },
+  async scheduled(event: ScheduledController, env: Env): Promise<void> {
+    await startJob(event.cron, env.GITHUB_TOKEN);
   },
 } satisfies ExportedHandler<Env>;

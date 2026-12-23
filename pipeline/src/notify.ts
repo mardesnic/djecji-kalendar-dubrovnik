@@ -2,7 +2,7 @@
 //   morning (08–11 Zagreb, at most one message a day): Friday → this weekend, Monday → next 14 days (only if something is new),
 //            otherwise (or when those have nothing) → events found since the last morning message.
 //   evening (18–21 Zagreb, at most one a day): reminder for saved events that start tomorrow.
-//   npm run notify                                      → slot from the current Zagreb hour (what the hourly schedule runs)
+//   npm run notify                                      → slot from the current Zagreb hour (what the scheduled runs use)
 //   npm run notify -- --slot=morning|evening            → respects the time window
 //   npm run notify -- --slot=morning --force            → send now (still once a day per subscriber)
 //   npm run notify -- --slot=morning --preview          → print what each subscriber would get, send nothing
@@ -131,7 +131,7 @@ async function main() {
   if (!['morning', 'evening', 'auto'].includes(slotArg)) throw new Error('Navedite --slot=morning, --slot=evening ili --slot=auto');
   const z = zagrebParts();
   const inWindow = (s: keyof typeof WINDOWS) => z.hour >= WINDOWS[s][0] && z.hour <= WINDOWS[s][1];
-  // GitHub runs scheduled jobs late, sometimes by hours, so the schedule fires hourly and the slot follows the clock.
+  // GitHub runs scheduled jobs late, sometimes by hours, so the slot follows the clock, not the planned time.
   const slot = slotArg === 'auto' ? (inWindow('evening') ? 'evening' : 'morning') : (slotArg as keyof typeof WINDOWS);
   if (!force && !preview && !inWindow(slot)) {
     console.log(`Nije vrijeme (${slot}, Zagreb ${z.weekday} ${z.time}). Preskačem.`);

@@ -4,20 +4,20 @@ on:
   workflow_dispatch:
     inputs:
       slot:
-        description: 'Jutarnja (nova, vikend, pregled) ili večernja (podsjetnik) obavijest'
+        description: 'Jutarnja (nova, vikend, pregled), večernja (podsjetnik) ili prema satu (auto)'
         type: choice
-        options: ['morning', 'evening']
+        options: ['morning', 'evening', 'auto']
         default: 'morning'
       force:
         description: 'Pošalji odmah (zanemari vremenski prozor; i dalje najviše jednom dnevno)'
         type: choice
         options: ['false', 'true']
         default: 'false'
-  # GitHub starts scheduled runs late (often by hours, worst at the top of the hour) and sometimes drops them,
-  # so this runs every hour at an odd minute and the job picks the slot from the Zagreb clock: morning 08–11 h,
-  # evening 18–21 h, otherwise nothing. Each subscriber still gets at most one message per slot and day.
+  # Backup only: GitHub starts scheduled runs hours late or drops them, so the Cloudflare Worker starts this job
+  # at 08:10 and 18:10 Zagreb time (worker/src/timer.ts). The job picks the slot from the Zagreb clock: morning
+  # 08–11 h, evening 18–21 h, otherwise nothing. Each subscriber still gets at most one message per slot and day.
   schedule:
-    - cron: '41 * * * *'
+    - cron: '41 */3 * * *'
 
 concurrency:
   group: notify

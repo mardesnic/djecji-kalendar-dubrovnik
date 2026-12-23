@@ -3,7 +3,9 @@ name: Dnevno prikupljanje
 on:
   workflow_dispatch:
   schedule:
-    - cron: '40 5 * * *' # 06:40 / 07:40 Zagreb
+    # Backup only: the Cloudflare Worker starts this job at 06:40 / 07:40 Zagreb time (worker/src/timer.ts).
+    # A scheduled run skips the scrape when one has already passed today.
+    - cron: '40 8 * * *'
 
 concurrency:
   group: scrape
@@ -18,6 +20,16 @@ jobs:
       contents: write # only for the keep-alive commit below
       actions: write # only for re-enabling the schedules below
     steps:
+      - name: Has today's scrape already passed?
+        id: today
+        if: github.event_name == 'schedule'
+        run: |
+          n=$(gh run list --workflow scrape.yml --event workflow_dispatch --status success --created ">=$(date -u +%F)" --json databaseId --jq length)
+          echo "Uspješna prikupljanja danas: $n"
+          if [ "$n" -gt 0 ]; then echo "done=true" >> "$GITHUB_OUTPUT"; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -25,6 +37,7 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - name: Prikupi, spoji i primijeni
+        if: steps.today.outputs.done != 'true'
         run: npm run scrape
         env:
           API_BASE: ${{ secrets.API_BASE }}

@@ -14,6 +14,7 @@ Javni, besplatni kalendar dječjih događanja u Dubrovniku. Aplikacija svaki dan
             ┌──────────────── Cloudflare (besplatno) ────────────────┐
  korisnik ─▶│ Pages (pages/): statični frontend (PWA), /api/* ──┐    │
             │ Worker (worker/, bez javne adrese): /api + D1  ◀──┘    │
+            │ Cron u Workeru: pokreće GitHub poslove na vrijeme      │
             └──────────────────────────────────────────────▲─────────┘
                                                            │ /api/admin/* (token)
             ┌──────────────── GitHub Actions (besplatno) ──┴─────────┐
@@ -30,7 +31,7 @@ Javni, besplatni kalendar dječjih događanja u Dubrovniku. Aplikacija svaki dan
 | Baza | Cloudflare D1 (SQLite), obični SQL | besplatno, a lako se prebaci na SQLite ili Postgres |
 | Prikupljanje | Node u GitHub Actions | besplatni Worker ima samo 10 ms CPU-a po pozivu, što nije dovoljno za parsiranje HTML-a od 1,3 MB |
 | Push | biblioteka `web-push` (VAPID) u GitHub Actions | enkripcija za tisuće pretplata ne stane u 10 ms CPU-a |
-| Raspored | `schedule` u GitHub Actions | bez dodatnih tokena; u javnom repozitoriju GitHub gasi rasporede nakon 60 dana bez commita, pa scrape job tada napravi prazan commit (vidi Održavanje) |
+| Raspored | cron u Workeru pokreće GitHub poslove (`worker/src/timer.ts`); `schedule` u GitHub Actions je rezerva | GitHubov raspored kasni satima, a pokretanje preko API-ja kreće odmah; u javnom repozitoriju GitHub gasi rasporede nakon 60 dana bez commita, pa scrape job tada napravi prazan commit (vidi Održavanje) |
 
 **Razmotrene alternative.**
 - **Supabase**: besplatni projekti se pauziraju nakon tjedan dana neaktivnosti.
@@ -129,7 +130,7 @@ Za frontend s hot reloadom: `npm run dev:web` (http://localhost:5173, `/api` se 
 
 1. **Cloudflare**: `npx wrangler login`, zatim `npx wrangler d1 create djecji-kalendar-dubrovnik`. Dobiveni `database_id` upišite u `worker/wrangler.toml`.
 2. **VAPID ključevi**: `npm run vapid`. Javni ključ ide u `wrangler.toml` (`VAPID_PUBLIC_KEY`), a privatni samo u GitHub secrets.
-3. **Tajna Workera**: `npx wrangler secret put ADMIN_TOKEN --config worker/wrangler.toml` (dugačak nasumični niz; isti ide u GitHub secrets).
+3. **Tajna Workera**: `npx wrangler secret put ADMIN_TOKEN --config worker/wrangler.toml` (dugačak nasumični niz; isti ide u GitHub secrets). Za raspored treba i `GITHUB_TOKEN`: fine-grained GitHub token samo za ovaj repozitorij, s dozvolom **Actions: Read and write**.
 4. **Prvi deploy**: `npm run db:migrate:remote && npm run deploy`. Zatim javna stranica na Cloudflare Pages: `cd pages && ../node_modules/.bin/wrangler pages project create djecji-kalendar-dubrovnik --production-branch main && ../node_modules/.bin/wrangler pages deploy --branch main` (pokrenuti iz `pages/`, ne iz korijena: u korijenu wrangler pokreće automatsko podešavanje koje mijenja `package.json`). Pages poslužuje frontend i `/api/*` prosljeđuje Workeru preko service bindinga, pa Worker nema javnu adresu (`workers_dev = false`).
 5. **GitHub secrets**: `API_BASE`, `SITE_URL` (oboje adresa Pages stranice), `ADMIN_TOKEN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (https URL stranice ili `mailto:`), `CLOUDFLARE_API_TOKEN` (predložak „Edit Cloudflare Workers” + dozvole D1: Edit i Cloudflare Pages: Edit) i `CLOUDFLARE_ACCOUNT_ID` (za automatski deploy). Na kraju postavite variable `LIVE=true` (pokreće dnevno prikupljanje i obavijesti) i, kad postoji `CLOUDFLARE_API_TOKEN`, `DEPLOY=true` (automatski deploy nakon pusha na main; dotad CI samo testira, a deploy se radi ručno).
 6. Pokrenite prvo prikupljanje: GitHub → Actions → „Dnevno prikupljanje” → *Run workflow*.
@@ -140,6 +141,7 @@ Za frontend s hot reloadom: `npm run dev:web` (http://localhost:5173, `/api` se 
 - **Promjena strukture stranice nekog izvora**: adapter će javiti 0 događanja ili grešku, a ostali izvori rade dalje. Popravak je obično jedan selektor u odgovarajućem adapteru.
 - **Novi izvor**: dodajte datoteku u `pipeline/src/adapters/` i registrirajte je u `adapters/index.ts`.
 - **Testovi adaptera** rade na spremljenim kopijama stranica izvora u `pipeline/fixtures/`. To je tuđi sadržaj, pa nije u repozitoriju (`.gitignore`); bez te mape se testovi adaptera preskaču. Kopiju napravite sami, npr. `curl -o pipeline/fixtures/kmd.html https://www.kmd.hr/...` (imena datoteka su u `pipeline/test/adapters.test.ts`), a očekivane vrijednosti u testu prilagodite sadržaju.
+- **Raspored**: Worker pokreće prikupljanje u 06:40 te obavijesti u 08:10 i 18:10 (ljeti sat kasnije, jer je cron u UTC-u). Ako prestane, vjerojatno je opozvan `GITHUB_TOKEN`; tada rade samo GitHubovi rasporedi, uz kašnjenje. Rezervno prikupljanje se preskače ako je ono tog dana već uspjelo.
 - **Rasporedi u javnom repozitoriju**: GitHub gasi zakazane workflowe nakon 60 dana bez commita. Podaci su u D1, ne u gitu, pa scrape job sam ne commita: kad je zadnji commit stariji od 50 dana, napravi prazan commit `chore: keep-alive [skip ci]`. Uz to svaki dan ponovno uključi rasporede (`gh workflow enable`), za slučaj da su već ugašeni. Prije lokalnog rada napravite `git pull`, jer bot može dodati commit.
 
 ## Web push i iOS

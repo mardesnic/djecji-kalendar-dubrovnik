@@ -18,8 +18,8 @@ database_id = "8c598256-eb99-4fbc-b681-84b6f98c5b16"
 migrations_dir = "migrations"
 
 [triggers]
-crons = [] # schedules live in GitHub Actions; empty list also removes the old Cloudflare crons
+crons = ["40 5 * * *", "10 7,17 * * *"] # start the GitHub Actions jobs on time; must match src/timer.ts
 
 [vars]
 VAPID_PUBLIC_KEY = "BI4xIr2BCOEqF9UsXSZMub_3RohKdUs8RdfmmJ0FDggH_QqA4658bENe6OyZjc6edRSLOzk_MsTZ8sKdwfI-Ogg"     # public key, safe to expose
-# secret (wrangler secret put): ADMIN_TOKEN
+# secrets (wrangler secret put): ADMIN_TOKEN, GITHUB_TOKEN
