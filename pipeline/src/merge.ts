@@ -4,7 +4,7 @@
 // - detects reschedules / cancellations / items removed from their source
 import { createHash } from 'node:crypto';
 import type { StoredEvent, EventStatus, RawEvent, SourceRef, UnconfirmedField } from '../../shared/types';
-import { classify, PUBLISH_THRESHOLD, REVIEW_THRESHOLD, type Classified } from './classify';
+import { classify, isKolenda, PUBLISH_THRESHOLD, REVIEW_THRESHOLD, type Classified } from './classify';
 import { fold, truncate } from './text';
 import type { Adapter, AdapterResult } from './adapters/types';
 
@@ -236,6 +236,8 @@ export function merge(state: State, outcomes: AdapterOutcome[], now: string, tod
         const conflict = [...events.values(), ...newStubs.values()].some(
           (e) =>
             e.id !== ownEvent &&
+            // Several places hold their own kolenda on the same days, under near-identical titles.
+            !(isKolenda(data.raw.title) && isKolenda(e.title) && data.raw.location && e.location && venueKey(data.raw.location) !== venueKey(e.location)) &&
             titlesOf(e.id, e.title).some((t) => titleSimilarity(data.raw.title, t) >= 0.75) &&
             Math.abs(dayDiff(e.startDate, data.raw.startDate)) <= 3 &&
             // only a non-aggregator source can contradict an aggregator

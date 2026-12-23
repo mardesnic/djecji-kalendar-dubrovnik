@@ -39,6 +39,10 @@ const KIDS_NEGATIVE: Rule[] = [
 
 const TITLE_FOR_KIDS = /\bdjec\w*|\bdjecj\w*|za najmladj\w*|za malisan\w*|za klinc\w*|obiteljsk\w*/;
 
+/** Morning carolling through town is a family tradition, though listings never say it is for children. */
+const TITLE_KOLENDA = /\bkolend\w*/;
+export const isKolenda = (title: string) => TITLE_KOLENDA.test(fold(title));
+
 export function kidsKeywordScore(text: string): number {
   const t = fold(text);
   let s = 0;
@@ -144,6 +148,8 @@ export function classify(ev: RawEvent, opts: { kidsPrior: number; aggregator?: b
   let kidsScore = kidsKeywordScore(ctxText) + opts.kidsPrior;
   // A title that itself says "for children" outweighs a general calendar's context (e.g. TZ's "Dječji doček Nove godine" listed under concerts).
   if (TITLE_FOR_KIDS.test(fold(ev.title))) kidsScore += 1.5;
+  // Title only: a description mentioning kolenda is usually a concert or a restaurant offer.
+  if (isKolenda(ev.title)) kidsScore += 3.5;
   // late-evening events are rarely for 5–10 year olds
   if (ev.startTime && ev.startTime >= '20:00') kidsScore -= 1.5;
 
@@ -167,6 +173,7 @@ export function classify(ev: RawEvent, opts: { kidsPrior: number; aggregator?: b
     unconfirmed.push('time');
     warnings.push(`neuobičajeno vrijeme početka ${ev.startTime}`);
   }
+  if (ev.timeDisputed) unconfirmed.push('time');
   if (ev.startTime && ev.endTime && (!ev.endDate || ev.endDate === ev.startDate)) {
     const dur = toMin(ev.endTime) - toMin(ev.startTime);
     if (dur < 0 || dur > 10 * 60) {

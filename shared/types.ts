@@ -50,6 +50,8 @@ export interface RawEvent {
   closed?: boolean;
   /** uncertain whether open to the public → kept out of sight, never auto-published */
   needsReview?: boolean;
+  /** the organizer states a different start time elsewhere → shown as unconfirmed */
+  timeDisputed?: boolean;
   /** extra text used only for classification (e.g. production page), not displayed */
   classifyContext?: string | null;
 }

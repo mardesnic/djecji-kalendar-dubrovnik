@@ -34,6 +34,15 @@ describe('relevance', () => {
   it('kids workshop is published', () => {
     expect(classify({ ...base, title: 'Kreativna radionica za djecu', startTime: '17:00' }, { kidsPrior: 0 }).kidsScore).toBeGreaterThanOrEqual(3);
   });
+  it('morning kolenda is published, a restaurant or evening one is not', () => {
+    const score = (title: string, startTime: string) => classify({ ...base, title, startTime }, { kidsPrior: -0.5 }).kidsScore;
+    expect(score('Tradicionalna kolenda Cavtatske limene glazbe na Badnji dan', '10:30')).toBeGreaterThanOrEqual(PUBLISH_THRESHOLD);
+    expect(score('Christmas Eve at Lucia – Dani bakalara, kolende & DJ BOZZO', '10:00')).toBeLessThan(1.5);
+    expect(score('Koncert: Dubrovačka kolenda', '20:00')).toBeLessThan(1.5);
+  });
+  it('a disputed start time is unconfirmed', () => {
+    expect(classify({ ...base, title: 'Kolenda', startTime: '10:00', timeDisputed: true }, { kidsPrior: 0 }).unconfirmed).toContain('time');
+  });
   it('implausible times are unconfirmed', () => {
     expect(classify({ ...base, title: 'Radionica za djecu', startTime: '05:00', endTime: '18:00' }, { kidsPrior: 0 }).unconfirmed).toContain('time');
   });

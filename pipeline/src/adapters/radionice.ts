@@ -9,6 +9,11 @@ import type { Adapter } from './types';
 
 const LIST = 'https://radionice.com.hr/kalendar/dubrovnik';
 
+/** Items whose start time the organizer contradicts in prose we don't parse. */
+const TIME_DISPUTED = new Set([
+  'dubrovnik-kolenda-na-staru-godinu-2026-12-31', // 10:00 here, 12:00 in adventugradu.com/novost/265
+]);
+
 interface LdEvent {
   '@type': string;
   name: string;
@@ -41,8 +46,10 @@ export function parseRadionice(html: string): RawEvent[] {
       const e0 = e.endDate ? isoToLocal(e.endDate) : null;
       const price = e.offers?.price != null ? Number(e.offers.price) : null;
       const org = e.organizer?.name && !/radionice\.com\.hr/i.test(e.organizer.name) ? e.organizer.name : null;
+      const externalId = e.url.split('#').pop() ?? e.url;
       out.push({
-        externalId: e.url.split('#').pop() ?? e.url,
+        externalId,
+        timeDisputed: TIME_DISPUTED.has(externalId) || undefined,
         url: e.url,
         title: clean(e.name),
         description: e.description ? clean(e.description) : null,

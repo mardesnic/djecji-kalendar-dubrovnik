@@ -78,6 +78,14 @@ describe('merge', () => {
     expect(a.unconfirmed).toContain('date');
   });
 
+  it('kolenda in two places on the same day is two public events, not a conflict', () => {
+    const K = { id: 'konavle', name: 'TZ Konavle', priority: 2 as const, kidsPrior: -0.5 };
+    const cavtat = ev({ externalId: 'k', title: 'Tradicionalna kolenda Cavtatske limene glazbe na Staru godinu', startTime: '10:30', location: 'Cavtat' });
+    const grad = ev({ externalId: 'g', title: 'Kolenda na Staru godinu', startTime: '10:00', location: 'Ispred crkve sv. Vlaha' });
+    const cs = merge({ events: [], items: [] }, [out(K, [cavtat]), out(R, [grad])], 't', T);
+    expect(cs.events.map((e) => e.visibility)).toEqual(['public', 'public']);
+  });
+
   it('uses hours stated in the text when the time field is implausible', () => {
     const bad = ev({ externalId: 'z', title: 'Radionica za djecu', startTime: '05:00', endTime: '18:00', description: 'Radionica traje od 17h do 18h.' });
     const e = merge({ events: [], items: [] }, [out(A, [bad])], 't', T).events[0];
