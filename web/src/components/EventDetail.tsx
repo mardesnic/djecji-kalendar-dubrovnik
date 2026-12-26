@@ -131,7 +131,7 @@ export function EventDetail({ e, loading, onClose }: { e: PublicEvent | undefine
         {e.description && <p class="desc">{e.description}</p>}
         {e.sources[0] && (
           <a class="more-link" href={e.sources[0].url} target="_blank" rel="noopener">
-            Cijeli opis na stranici organizatora <External size={14} />
+            Cijeli opis na izvornoj stranici <External size={14} />
           </a>
         )}
 

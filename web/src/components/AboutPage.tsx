@@ -12,7 +12,7 @@ export function AboutPage() {
       </h1>
       <div class="panel">
         <p>
-          <strong>Dječji kalendar Dubrovnik</strong> svaki dan automatski pregledava web-stranice dubrovačkih ustanova i organizatora i na jednom mjestu
+          <strong>Dječji kalendar Dubrovnik</strong> svaki dan automatski pregledava web-stranice dubrovačkih ustanova, organizatora i portala te na jednom mjestu
           prikazuje radionice, predstave i druga događanja za djecu (prvenstveno 5–10 godina).
         </p>
         <p>
@@ -22,7 +22,7 @@ export function AboutPage() {
         </p>
         <p>
           Od svakog događanja prenosimo samo osnovne podatke (naziv, termin, mjesto, cijenu, dob) i kratak izvadak opisa, uz poveznicu na
-          izvornu objavu organizatora.
+          izvornu objavu.
         </p>
       </div>
       <InstallHelp />
