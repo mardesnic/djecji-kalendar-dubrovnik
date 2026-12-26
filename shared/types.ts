@@ -52,6 +52,8 @@ export interface RawEvent {
   needsReview?: boolean;
   /** the organizer states a different start time elsewhere → shown as unconfirmed */
   timeDisputed?: boolean;
+  /** externalIds of this source's older items about the same event (e.g. before it was postponed) */
+  replaces?: string[];
   /** extra text used only for classification (e.g. production page), not displayed */
   classifyContext?: string | null;
 }

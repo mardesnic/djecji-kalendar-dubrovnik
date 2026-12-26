@@ -74,6 +74,7 @@ Od 1. 9. 2026. D1 na besplatnom paketu odbija upite iznad dnevnog limita. Ako se
 | Dubrovačke ljetne igre (dubrovnik-festival.hr) | HTML programa i stranica predstave | samo ljeti; godina se ne piše, pa se zaključuje iz dana u tjednu; od 40-ak izvedbi za djecu je tek pokoja |
 | TZ Konavala (visit.cavtat-konavle.com) | HTML kartice i stranica detalja | samo **Cavtat i Čilipi**; ostatak Konavala je predaleko |
 | TZ Župe dubrovačke (dubrovnik-riviera.hr) | RSS vijesti | nema kalendar: datum se čita iz rečenice („u nedjelju, 13. prosinca 2026., s početkom u 14:00”); objava se uzima samo ako navodi točno jedan dan |
+| Dubrovački dnevnik, rubrika „Najave” (dubrovackidnevnik.net.hr) | HTML popis i članci | vijesti, ne kalendar: članak se uzima samo ako navodi jasan dan, vrijeme početka, jedno poznato mjesto (popis `VENUES` u adapteru) i sadržaj za djecu; noviji članak o istom događanju zamjenjuje stari termin, ali samo dok su oba u rubrici (oko tjedan dana) |
 | radionice.com.hr | JSON-LD | agregator: služi kao potvrda; njegov „besplatno” i datumi ne smatraju se pouzdanima |
 
 Ocijenjeno i izostavljeno:
@@ -86,7 +87,8 @@ Ocijenjeno i izostavljeno:
 - **Dubrovački simfonijski orkestar**: datumi bez godine i samo u tekstu.
 - **Općine Župa i Konavle, dubrovnik.hr vijesti**: uglavnom izvještaji nakon događanja.
 - **Entrio**: zaštita od botova (Cloudflare izazov).
-- **Sportski klubovi, Linđo, izviđači**: objavljuju samo na Facebooku.
+- **Sportski klubovi, Linđo, izviđači**: objavljuju samo na Facebooku; dio stiže preko „Najava” Dubrovačkog dnevnika.
+- **DubrovnikNet**: API radi, ali su članci o djeci uglavnom vijesti, a ne najave.
 - **Jednokratna godišnja događanja** (dječja utrka Du Motion u travnju, Festival znanosti, čilipski folklor ljeti): bez administracije se ne unose ručno.
 
 ### Autorska prava

@@ -183,6 +183,16 @@ export function merge(state: State, outcomes: AdapterOutcome[], now: string, tod
       const cls = classify(raw, { kidsPrior: o.adapter.kidsPrior, aggregator: o.adapter.aggregator });
       const existing = items.get(key);
       const { classifyContext: _c, ...rawClean } = raw;
+      // The older items may have left the listing since, so what was replaced is remembered.
+      const replaces = [...new Set([...(existing?.data.raw.replaces ?? []), ...(raw.replaces ?? [])])];
+      if (replaces.length) rawClean.replaces = replaces;
+      const replaced = replaces.map((id) => items.get(`${o.adapter.id}:${id}`)).filter((i): i is ItemRecord => !!i);
+      for (const old of replaced) {
+        if (old.missingSince) continue;
+        old.missingSince = now;
+        touchedItems.add(old.key);
+        touchedEvents.add(old.eventId);
+      }
       // Implausible start time (e.g. 05:00) but the source's own text states the hours → use the text, keep it flagged.
       if (cls.unconfirmed.includes('time') && rawClean.description) {
         const tm = /od\s*(\d{1,2})(?:[:.](\d{2}))?\s*(?:h|sati)?\s*do\s*(\d{1,2})(?:[:.](\d{2}))?\s*(?:h|sati)/i.exec(rawClean.description);
@@ -214,7 +224,8 @@ export function merge(state: State, outcomes: AdapterOutcome[], now: string, tod
           const sc = matchScore(data.raw, e);
           if (sc > 0 && (!best || sc > best.score)) best = { id: e.id, score: sc };
         }
-        eventId = best?.id;
+        // A moved event keeps its identity (and the users who saved it), unless another source still lists the old date.
+        eventId = best?.id ?? replaced.find((old) => [...items.values()].every((i) => i.eventId !== old.eventId || i.missingSince))?.eventId;
       }
       // Weak items are kept only as corroboration of an event we already track.
       if (cls.kidsScore < REVIEW_THRESHOLD && !eventId) {
@@ -356,7 +367,9 @@ function eventHash(e: StoredEvent): string {
   return sha(stableStringify(rest));
 }
 
-export function resolveEvent(id: string, prev: StoredEvent | undefined, linked: ItemRecord[], now: string): StoredEvent {
+export function resolveEvent(id: string, prev: StoredEvent | undefined, allLinked: ItemRecord[], now: string): StoredEvent {
+  const replaced = new Set(allLinked.flatMap((i) => (i.data.raw.replaces ?? []).map((r) => `${i.sourceId}:${r}`)));
+  const linked = allLinked.filter((i) => !replaced.has(i.key));
   // present items first, then by priority; aggregators last
   const ranked = [...linked].sort(
     (a, b) => Number(!!a.missingSince) - Number(!!b.missingSince) || b.data.priority - a.data.priority,
